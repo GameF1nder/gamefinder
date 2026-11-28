@@ -1,9 +1,11 @@
+import { useCurrency } from '../context/Currency';
 import { useState } from 'react';
 import { useCatalog, useStore } from '../context/Store';
 import { Img, Icon, type IconName } from '../components/common';
 import { GameCard, WishButton } from '../components/GameCard';
-import { money, heroOf, coverOf, posterOf } from '../games';
+import { heroOf, coverOf, posterOf } from '../games';
 export default function Home({ openResults, openOffers }: { openResults: () => void; openOffers: () => void }) {
+  const { formatPrice } = useCurrency();
   const games = useCatalog();
   const { openGame, compareGame } = useStore();
   const [featureIndex, setFeatureIndex] = useState(0);
@@ -40,7 +42,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
               <WishButton game={featured} className="!size-11 !border !border-white/20 !bg-black/50" />
               <div className="ml-1">
                 <span className="block text-[9px] uppercase tracking-wider text-slate-400">Mejor precio</span>
-                <b className="text-lg">{money(featured.price)}</b>
+                <b className="text-lg">{formatPrice(featured.price)}</b>
               </div>
             </div>
           </div>
@@ -88,7 +90,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
                   <span className="w-5 text-center text-xs font-black text-slate-500">{String(index + 1).padStart(2, '0')}</span>
                   <Img src={coverOf(game)} fallback={coverOf(game)} alt="" className="aspect-[460/215] w-20 rounded-md bg-black object-cover object-center" />
                   <span className="min-w-0 flex-1"><b className="block truncate text-xs group-hover:text-blue-400">{game.title}</b><span className="text-[9px] text-slate-500">{game.reviews.toLocaleString('es-CL')} calificaciones</span></span>
-                  <b className="text-xs">{money(game.price)}</b>
+                  <b className="text-xs">{formatPrice(game.price)}</b>
                 </button>
               ))}
             </div>

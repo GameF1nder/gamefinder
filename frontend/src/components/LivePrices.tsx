@@ -49,7 +49,6 @@ export default function LivePrices({ game }: { game: Game }) {
       selectedPlatform={platform}
       onPlatformChange={selectPlatform}
       offersOverride={liveOffers}
-      preferredCurrency={platform === 'PC' ? 'USD' : undefined}
     >
       {platform === 'PC' && (
         <section aria-label="Fuente de precios de PC" className="space-y-3 rounded-xl border border-blue-500/25 bg-panel p-4">

@@ -1,3 +1,4 @@
+import { useCurrency } from '../context/Currency';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useStore } from '../context/Store';
 import { usePriceAlerts } from '../hooks/usePriceAlerts';
@@ -5,6 +6,7 @@ import { dateLabel, money } from '../games';
 import { Icon, Img } from './common';
 
 export default function NotificationBell() {
+  const { formatPrice, currency } = useCurrency();
   const { user, wishlist, openGame, requireLogin } = useStore();
   const alerts = usePriceAlerts(user?._id || null, wishlist);
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export default function NotificationBell() {
         {alerts.notifications.length ? <ul className="space-y-2">{alerts.notifications.map(item => <li key={item.id}>
           <button onClick={() => { alerts.markRead(item.id); setOpen(false); openGame(item.gameId); }} className={`flex w-full gap-3 rounded-lg border p-3 text-left transition hover:border-blue-400 ${item.read ? 'border-blue-500/20 bg-field' : 'border-blue-400/50 bg-blue-500/10'}`}>
             <Img src={item.imageUrl || '/cover-placeholder.svg'} fallback="/cover-placeholder.svg" alt="" className="h-12 w-16 shrink-0 rounded-md object-cover" />
-            <span className="min-w-0"><span className="block text-xs font-bold">{!item.read && <span className="mr-1 text-blue-400" aria-label="Sin leer">●</span>}{item.title} bajó de precio</span><span className="mt-1 block text-xs text-slate-300">{item.store} · {item.platform || 'Plataforma no informada'}</span><span className="mt-1 block text-sm font-bold text-emerald-400"><span className="mr-2 text-xs font-normal text-slate-400 line-through">{money(item.previousPrice, item.currency)}</span>{money(item.price, item.currency)} <span className="text-[10px]">{item.currency}</span></span><time dateTime={item.createdAt} className="mt-1 block text-[10px] text-slate-400">{dateLabel(item.createdAt)}</time></span>
+            <span className="min-w-0"><span className="block text-xs font-bold">{!item.read && <span className="mr-1 text-blue-400" aria-label="Sin leer">●</span>}{item.title} bajó de precio</span><span className="mt-1 block text-xs text-slate-300">{item.store} · {item.platform || 'Plataforma no informada'}</span><span className="mt-1 block text-sm font-bold text-emerald-400"><span className="mr-2 text-xs font-normal text-slate-400 line-through">{formatPrice(item.previousPrice, item.currency)}</span>{formatPrice(item.price, item.currency)} <span className="text-[10px]">{item.currency === currency ? item.currency : <>Original · {money(item.price, item.currency)} {item.currency}</>}</span></span><time dateTime={item.createdAt} className="mt-1 block text-[10px] text-slate-400">{dateLabel(item.createdAt)}</time></span>
           </button>
         </li>)}</ul> : !alerts.error && <div className="rounded-lg border border-dashed border-blue-500/30 px-3 py-6 text-center"><Icon name="bell" className="mx-auto size-7 text-blue-400" /><p className="mt-3 text-sm font-bold">Sin bajadas de precio detectadas</p><p className="mt-2 text-xs leading-5 text-slate-400">{wishlist.length ? 'La primera revisión guarda los precios actuales. Las bajadas posteriores aparecerán aquí.' : 'Agrega juegos a tu lista de deseados para seguir sus precios.'}</p></div>}
         <p className="mt-4 text-[10px] leading-5 text-slate-400">Revisamos al abrir y cada minuto con la web visible. Los avisos se guardan en este navegador; no se envían con la web cerrada.</p>

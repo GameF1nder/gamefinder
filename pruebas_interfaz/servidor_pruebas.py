@@ -23,6 +23,17 @@ from fastapi import FastAPI
 from main_interfaz import app
 from integracion_frontend.aplicacion import app as api_interfaz
 from integracion_frontend.services import precios_reales
+from integracion_frontend.routers import monedas as router_monedas
+
+
+def tasas_sinteticas():
+    return {'base': 'USD', 'tasas': {'USD': 1, 'CLP': 1000, 'EUR': 0.8},
+            'fechas': {'CLP': datetime.now(timezone.utc).date().isoformat(),
+                       'EUR': datetime.now(timezone.utc).date().isoformat()},
+            'fuente': 'Frankfurter (prueba sintética)', 'urlFuente': 'https://frankfurter.dev/'}
+
+
+router_monedas.obtener_tasas = tasas_sinteticas
 
 
 def fuente_precios_sintetica(recurso, **parametros):

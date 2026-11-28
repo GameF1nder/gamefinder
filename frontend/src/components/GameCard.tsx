@@ -1,6 +1,7 @@
+import { useCurrency } from '../context/Currency';
 import { Icon, Img } from './common';
 import { useStore } from '../context/Store';
-import { coverOf, money, storesOf, type Game } from '../games';
+import { coverOf, storesOf, type Game } from '../games';
 export function WishButton({ game, className = '', variant = 'icon' }: { game: Game; className?: string; variant?: 'icon' | 'label' }) {
   const { wishlist, toggleWish, pendingWish } = useStore();
   const on = wishlist.includes(game.id);
@@ -13,6 +14,7 @@ export function WishButton({ game, className = '', variant = 'icon' }: { game: G
 }
 
 export function GameCard({ game, horizontal = false }: { game: Game; horizontal?: boolean }) {
+  const { formatPrice } = useCurrency();
   const { openGame, compareGame } = useStore();
   return (
     <article className={`group overflow-hidden rounded-xl border border-blue-500/30 bg-card transition hover:-translate-y-0.5 hover:border-blue-400/70 ${horizontal ? 'flex' : ''}`}>
@@ -26,8 +28,8 @@ export function GameCard({ game, horizontal = false }: { game: Game; horizontal?
         <p className="mt-2 truncate text-[10px] text-slate-400">{game.genres.slice(0, 3).join(' · ')}</p>
         <div className="mt-auto pt-3">
           <p className="text-[9px] text-blue-400">Tiendas identificadas ({storesOf(game)})</p>
-          <p className="text-[10px] text-slate-400">Desde · CLP</p>
-          <p className="flex items-baseline gap-2 text-lg font-black">{money(game.price)}</p><p className="text-[10px] text-slate-400">{game.bestStore ?? "Sin oferta CLP registrada"}</p>
+          <p className="text-[10px] text-slate-400">Desde</p>
+          <p className="flex items-baseline gap-2 text-lg font-black">{formatPrice(game.price)}</p><p className="text-[10px] text-slate-400">{game.bestStore ?? "Sin oferta CLP registrada"}</p>
         </div>
         <button onClick={() => compareGame(game)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 py-2 text-[10px] font-bold text-white transition hover:bg-blue-500">Comparar precios <Icon name="arrow" className="size-3.5" /></button>
       </div>

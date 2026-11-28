@@ -10,12 +10,13 @@ import { Empty, ErrorState, Loading } from './components/Status';
 import LoginModal from './components/LoginModal';
 import Home from './views/Home';
 import { recordComparison } from './services/comparisons';
+import { CurrencyProvider, ExchangeNotice } from './context/Currency';
 const Catalog=lazy(()=>import('./views/Catalog'));
 const GameDetail=lazy(()=>import('./views/GameDetail'));
 const Profile=lazy(()=>import('./views/Profile'));
 const Admin=lazy(()=>import('./views/Admin'));
 
-export default function App() {
+function GameFinderApp() {
   const route=useRoute();
   const catalogReturn=useRef('/catalogo');
   useEffect(()=>{if(route.view==='results'||route.view==='offers')catalogReturn.current=location.pathname+location.search;},[route.view,route.search.toString()]);
@@ -73,9 +74,13 @@ export default function App() {
         {route.view==='admin'&&(checkingSession?<Loading/>:<Admin/>)}
         {route.view==='notfound'&&<main id="main" className="mx-auto max-w-3xl px-4 py-10"><Empty title="404 · Página no encontrada" text="La dirección no corresponde a una página de GameFinder." action={()=>go('home')} label="Volver al inicio"/></main>}
       </Suspense>
-      <footer className="mt-10 border-t border-blue-500/20 px-4 py-8 text-center text-xs leading-6 text-slate-400"><b className="text-white">GameFinder</b> · Descubre, compara y juega.<br/>Precios informados por cada tienda. Confirma plataforma, región y disponibilidad antes de comprar.<div className="mt-3 flex justify-center gap-5"><button onClick={()=>go('results')} className="text-blue-400">Catálogo</button><button onClick={()=>go('profile')} className="text-blue-400">Mi cuenta</button></div></footer>
+      <footer className="mt-10 border-t border-blue-500/20 px-4 py-8 text-center text-xs leading-6 text-slate-400"><b className="text-white">GameFinder</b> · Descubre, compara y juega.<br/>Precios informados por cada tienda. Confirma plataforma, región y disponibilidad antes de comprar.{route.view !== 'detail' && <ExchangeNotice />}<div className="mt-3 flex justify-center gap-5"><button onClick={()=>go('results')} className="text-blue-400">Catálogo</button><button onClick={()=>go('profile')} className="text-blue-400">Mi cuenta</button></div></footer>
       {auth&&<LoginModal reason={auth.reason} onConfirm={u=>{void confirmLogin(u);}} onClose={closeAuth}/>}
       <div role="status" aria-live="polite" className={`pointer-events-none fixed bottom-24 left-1/2 z-[75] w-[min(90vw,600px)] -translate-x-1/2 rounded-xl border border-blue-400/40 bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-xl md:bottom-6 ${toast?'opacity-100':'opacity-0'}`}>{toast}</div>
     </div>
   </CatalogContext.Provider></StoreContext.Provider>;
+}
+
+export default function App() {
+  return <CurrencyProvider><GameFinderApp /></CurrencyProvider>;
 }
