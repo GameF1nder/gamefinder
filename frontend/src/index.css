@@ -118,7 +118,7 @@ button {
 
 .detail-hero-image {
   opacity: 0.9;
-  object-position: 70% center;
+  object-position: center;
 }
 
 .detail-hero-overlay {
@@ -152,11 +152,9 @@ button {
 @keyframes hero-reveal {
   from {
     opacity: 0;
-    transform: scale(1.025);
   }
   to {
     opacity: var(--hero-image-opacity);
-    transform: scale(1);
   }
 }
 

@@ -47,10 +47,10 @@ export default function GameDetail({ id, back }: { id: string; back: () => void 
   if (error || !game) return <main id="main" className="mx-auto max-w-3xl px-4 py-8"><ErrorState message={error || 'Juego no encontrado'} retry={() => setReload(n => n + 1)} /><button onClick={back} className="text-blue-400">Volver al catálogo</button></main>;
   return <main id="main">
     <section className="cinematic-hero relative overflow-hidden border-b border-blue-500/20 bg-[#111827] text-white" aria-label="Presentación del videojuego">
-      <Img src={game.backgroundUrl || coverOf(game)} fallback={coverOf(game)} alt="" className="detail-hero-image pointer-events-none absolute inset-0 size-full object-cover" />
+      <Img src={game.backgroundUrl || coverOf(game)} fallback={coverOf(game)} alt="" className="detail-hero-image pointer-events-none absolute inset-0 size-full object-contain" />
       <div className="detail-hero-overlay pointer-events-none absolute inset-0" />
       <div className="relative mx-auto grid max-w-[1500px] gap-5 px-4 py-5 text-center sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:text-left lg:px-8">
-        <Img src={coverOf(game)} fallback="/cover-placeholder.svg" alt={`Portada de ${game.title}`} className="mx-auto aspect-[2/3] w-32 rounded-lg border border-white/15 bg-[#111827] object-cover shadow-xl sm:w-full" />
+        <Img src={coverOf(game)} fallback="/cover-placeholder.svg" alt={`Portada de ${game.title}`} className="mx-auto aspect-[2/3] w-32 rounded-lg border border-white/15 bg-[#111827] object-contain shadow-xl sm:w-full" />
         <div className="min-w-0 self-center">
           <nav aria-label="Ruta del videojuego" className="mb-2 flex flex-wrap items-center justify-center gap-1 text-[11px] text-blue-400 sm:justify-start"><button onClick={back} className="inline-flex items-center gap-1 py-1 hover:text-white"><Icon name="back" className="size-3" />Volver al catálogo</button><span aria-hidden="true">›</span><span aria-current="page" className="line-clamp-1 text-white/65">{game.title}</span></nav>
           <h1 className="max-w-2xl break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-[34px]">{game.title}</h1>
