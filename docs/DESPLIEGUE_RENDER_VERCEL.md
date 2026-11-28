@@ -143,6 +143,8 @@ La configuración SQL y el archivo CA deben quedar preparados antes de pausar es
 
 ## Referencias oficiales
 
+El cambio posterior a cuentas MySQL se completó con el commit `be9f250`, despliegue final `dep-dc5jpo56e07s73b1on60` en estado `live`, `USERS_STORE=mysql` y pausa desactivada. Los detalles de la copia y las comprobaciones posteriores están en [Estado de producción](ESTADO_PRODUCCION.md).
+
 - [Configuración de Blueprints de Render](https://render.com/docs/blueprint-spec).
 - [FastAPI en Render](https://render.com/docs/deploy-fastapi).
 - [Rangos de salida de Render](https://render.com/docs/outbound-ip-addresses).

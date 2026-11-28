@@ -1,8 +1,8 @@
 # GameFinder
 
-La separación de usuarios en MySQL y catálogo en MongoDB Atlas ya tiene esquema, migrador y repositorios FastAPI opcionales. `USERS_STORE=mongo` conserva el comportamiento actual; la activación MySQL en producción y la copia de cuentas siguen pendientes. Consulta [integración, configuración y pruebas de ambas APIs](docs/USUARIOS_MYSQL_FASTAPI.md) y [el procedimiento de migración](docs/MIGRACION_MYSQL.md).
+Las cuentas de producción ya utilizan MySQL en Railway, con `USERS_STORE=mysql`; el catálogo permanece en MongoDB Atlas. Se copiaron 15 usuarios, 27 deseados y 31 calificaciones mediante un respaldo cifrado y se reabrieron las escrituras. Consulta [estado verificado y seguimiento](docs/ESTADO_PRODUCCION.md), [configuración de ambas APIs](docs/USUARIOS_MYSQL_FASTAPI.md) y [el procedimiento de migración](docs/MIGRACION_MYSQL.md).
 
-GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
+GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render**, MongoDB Atlas para catálogo y MySQL en Railway para cuentas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md).
 
 La ficha permite consultar precios reales de PC mediante CheapShark, cuya moneda original es USD. El selector de la página permite visualizar precios en CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [cobertura, uso y pruebas de la fuente](docs/PRECIOS_REALES.md).
 
@@ -19,17 +19,17 @@ GameFinder es una plataforma web de búsqueda, comparación de precios y recomen
 
 ## Arquitectura y Diseño
 
-* **Rendimiento:** El sistema asegura tiempos de respuesta menores a 1 segundo para búsquedas y detalles de juegos bajo condiciones normales, optimizado gracias a un backend con soporte **100% asíncrono**.
+* **Rendimiento:** Consultas paginadas y promedios por lote. MongoDB utiliza Motor asíncrono; las transacciones MySQL se ejecutan en el threadpool para no bloquear el event loop de FastAPI. No se verificó una garantía de latencia de producción.
 * **Mantenibilidad:** El código del proyecto se organiza por dominios (enrutadores, modelos y bases de datos) para facilitar su evolución. Se eliminaron dependencias monolíticas centralizadas a favor de un diseño modular.
-* **Persistencia de Datos (NoSQL):** La base de datos adopta un enfoque orientado a documentos. Para evitar operaciones costosas de cruce de datos (JOINs) y maximizar la velocidad de lectura, atributos complejos como la `lista_deseados` y las `tiendas` se guardan como sub-documentos embebidos.
+* **Persistencia híbrida:** Juegos y ofertas permanecen como documentos MongoDB. Cuentas, preferencias, deseados, reseñas y sesiones se relacionan en MySQL; las referencias de juegos conservan los identificadores MongoDB y se resuelven desde FastAPI.
 * **Compatibilidad:** La interfaz es completamente *responsive*, asegurando un correcto funcionamiento en escritorio, tablet y móvil a través de navegadores modernos como Chrome, Firefox y Edge.
 * **Seguridad:** Las contraseñas se almacenan utilizando un algoritmo de hash con salt (ej. bcrypt) y las comunicaciones viajan cifradas mediante HTTPS.
 
 ## Tecnologías Utilizadas
 
 * **Backend:** Python, FastAPI, Pydantic v2 (para validación y serialización BSON/ObjectId).
-* **Base de Datos:** MongoDB con Motor para el catálogo; MySQL con PyMySQL como opción de cuentas mediante `USERS_STORE=mysql`, pendiente de activación en producción.
-* **Infraestructura:** MongoDB Atlas, backend FastAPI en Render y frontend React/Vite en Vercel.
+* **Base de Datos:** MongoDB con Motor para el catálogo; MySQL con PyMySQL para cuentas mediante `USERS_STORE=mysql`.
+* **Infraestructura:** MongoDB Atlas, MySQL en Railway, backend FastAPI en Render y frontend React/Vite en Vercel.
 * **Control de Versiones:** Git y GitHub.
 
 ## Estructura del Backend

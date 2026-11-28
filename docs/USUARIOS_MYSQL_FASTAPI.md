@@ -2,11 +2,11 @@
 
 ## Alcance y estado
 
-La aplicación admite dos repositorios de cuentas. `USERS_STORE=mongo` conserva el almacenamiento actual y es el valor predeterminado. `USERS_STORE=mysql` utiliza las tablas SQL preparadas para usuarios, preferencias, géneros/plataformas de preferencias, deseados, calificaciones, sesiones y registros. No hay copia, sincronización ni fallback automático entre ambos motores.
+La aplicación admite dos repositorios de cuentas. Producción utiliza `USERS_STORE=mysql` para usuarios, preferencias, géneros/plataformas de preferencias, deseados, calificaciones, sesiones y registros. `USERS_STORE=mongo` conserva compatibilidad con el almacenamiento anterior; el código lo usa si falta el selector, pero el archivo de ejemplo indica explícitamente MySQL. No hay copia, sincronización ni fallback automático entre ambos motores.
 
 Ambas APIs (`/usuarios`, `/calificaciones`, `/juegos` y los contratos `/interfaz/...`) usan el mismo repositorio seleccionado. Mantienen sus rutas, campos JSON, cookies HttpOnly, Bearer y comprobaciones de titularidad/roles. El catálogo, tiendas, ofertas y búsqueda permanecen en MongoDB; el backend combina sus juegos con las calificaciones SQL para calcular promedios, estadísticas, perfil y recomendaciones. Las reseñas públicas siguen usando el nombre `Jugador` y una lista explícita de campos públicos.
 
-La ampliación de las tablas de Railway ya fue ejecutada por el usuario y reportó tablas de datos vacías. **Esta integración todavía no activa MySQL en producción, copia cuentas reales ni despliega el backend.** La base de producción continúa elegida mediante su configuración actual. No registrar cuentas de prueba en el destino definitivo de la migración: el importador exige tablas de datos vacías.
+La ampliación y copia de cuentas ya fueron ejecutadas por el usuario, y Render se verificó con MySQL activo y escrituras reabiertas. Consulta [la constancia del cambio](ESTADO_PRODUCCION.md). No repetir el importador sobre ese destino: ahora contiene cuentas reales y exige un destino vacío para otra recuperación.
 
 ## Arquitectura
 
@@ -31,10 +31,11 @@ Instalar en la **terminal del BACKEND**, raíz del repositorio:
 Conservar MongoDB y JWT en `.env` y seleccionar el motor de cuentas allí o en las variables del proceso:
 
 ```dotenv
-USERS_STORE=mongo
+USERS_STORE=mysql
+MIGRATION_READ_ONLY=false
 ```
 
-`mongo` es la configuración durante esta preparación. Para la futura activación revisada, `USERS_STORE=mysql`. El selector se lee del entorno del backend (incluido `.env`), no de `.env.mysql`.
+`mysql` es la configuración vigente de las cuentas públicas y debe utilizarse también en los servidores locales que se conecten a esos datos. El selector se lee del entorno del backend (incluido `.env`), no de `.env.mysql`.
 
 El repositorio SQL carga las variables privadas de `.env.mysql` en la raíz y luego las variables del proceso, que tienen prioridad. En producción puede omitirse ese archivo y configurar exclusivamente secretos del proveedor. Ejemplo, sin credenciales reales:
 
@@ -93,7 +94,7 @@ Se verificaron registro, credenciales, cuenta compartida entre APIs, persistenci
 
 Resultados de esta integración: **223 pruebas de backend aprobadas y 3 omitidas**, y **13 recorridos React/HTTP aprobados** con cuentas en MySQL 8.4.13 local. Se comprobó además que una cuenta sintética copiada con el migrador puede iniciar sesión conservando ID, hash y relaciones. El contenedor se construyó y cargó ambas APIs, los módulos SQL y el esquema sin incluir `.env.mysql`. Para descargar dependencias durante esa construcción se montó temporalmente la CA del entorno mediante un secreto de BuildKit; el Dockerfile publicado no incorpora esa CA ni desactiva TLS. No son verificaciones de despliegue ni de cuentas reales de producción.
 
-## Cambio de producción pendiente
+## Procedimiento de cambio de producción (ejecutado)
 
 1. Respaldar y verificar restauración de MongoDB y MySQL. No confiar en que existan respaldos automáticos: el servicio Railway revisado no tenía horarios configurados.
 2. Auditar el origen y el destino mediante [el migrador](MIGRACION_MYSQL.md), comprobar límites de longitud/decimales/fechas y resolver referencias o nombres equivalentes sin eliminar datos.
