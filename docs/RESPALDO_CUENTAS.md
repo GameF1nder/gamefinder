@@ -1,5 +1,7 @@
 # Respaldo cifrado y copia de las cuentas
 
+El procedimiento se completó con las cuentas reales y MySQL ya está activo en producción. Consultar [el estado verificado](ESTADO_PRODUCCION.md) antes de reutilizar estos pasos; no importar nuevamente sobre el destino activo.
+
 ## Alcance
 
 El destino Railway ya fue preparado por el usuario y su auditoría reportó todas las tablas de datos vacías y una fila de control. La auditoría de MongoDB reportó 15 usuarios, 12 preferencias, 27 asociaciones de deseados y 31 calificaciones, sin referencias a juegos ausentes. Son observaciones del momento de esas ejecuciones; la copia final puede cambiar si continúan las escrituras.
@@ -65,4 +67,4 @@ Comprobar después los conteos de `--auditar-destino` y activar `USERS_STORE=mys
 
 La recuperación se comprueba descifrando el archivo y aplicándolo en una base **nueva, vacía y preparada**, nunca sobre una base activa con datos. Se puede usar `--crear-esquema` para preparar un destino nuevo o el preparador específico si contiene las cinco tablas Railway compatibles. El archivo no crea por sí mismo un servicio Railway ni configura usuarios/permisos del servidor.
 
-Se ejecutaron 47 pruebas correctas y una omitida en las suites de respaldo, migración y adaptación, con datos sintéticos y MySQL real local. La recuperación real verificó ID, hash bcrypt válido, deseados y calificaciones, y rechazó repetir la copia aplicada. Las otras pruebas verificaron alteración, frase incorrecta, archivos ajenos/truncados, no sobrescritura, no exposición en la salida y operación offline sin nuevas lecturas MongoDB. No se respaldaron ni copiaron cuentas reales en esta implementación. El caso omitido necesita la configuración TLS local adicional y ya había sido verificado en la integración anterior.
+Se ejecutaron 47 pruebas correctas y una omitida en las suites de respaldo, migración y adaptación, con datos sintéticos y MySQL real local. La recuperación real verificó ID, hash bcrypt válido, deseados y calificaciones, y rechazó repetir la copia aplicada. Las otras pruebas verificaron alteración, frase incorrecta, archivos ajenos/truncados, no sobrescritura, no exposición en la salida y operación offline sin nuevas lecturas MongoDB. Esas pruebas no usaron cuentas reales; la copia de producción fue ejecutada posteriormente por el usuario desde su PC. El caso omitido necesita la configuración TLS local adicional y ya había sido verificado en la integración anterior.

@@ -1,6 +1,6 @@
 # Preparación de usuarios en MySQL y catálogo en MongoDB
 
-Esta etapa añade el esquema, un migrador explícito y pruebas con MySQL real. FastAPI conserva MongoDB para usuarios por defecto y ya admite [repositorios SQL opcionales en ambas APIs](USUARIOS_MYSQL_FASTAPI.md) con `USERS_STORE=mysql`. Existe un servicio MySQL de Railway aportado por el usuario; estos cambios no crean servicios, copian cuentas reales ni cambian producción. La copia de cuentas y activación pública siguen pendientes; cambiar solamente una URL no realiza ese proceso.
+El esquema, migrador y [repositorios SQL de ambas APIs](USUARIOS_MYSQL_FASTAPI.md) ya se utilizaron para copiar las cuentas y activar `USERS_STORE=mysql` en producción el 28 de noviembre de 2026. Consulta [el estado verificado](ESTADO_PRODUCCION.md). El procedimiento siguiente se conserva para auditoría y recuperación; no repetir la importación sobre la base activa. El código aún admite MongoDB para cuentas por compatibilidad, pero no sincroniza nuevas escrituras con el origen antiguo.
 
 ## Distribución de datos
 
@@ -66,11 +66,11 @@ La ejecución predeterminada solo lee MongoDB, valida documentos y muestra conte
 
 Se rechazan campos sin modelar, duplicados, referencias inválidas a usuarios, hashes incompatibles y puntuaciones o presupuestos inválidos. Revisar y resolver el diagnóstico antes de escribir. Los errores inesperados muestran tipo y código numérico, sin el mensaje del controlador que podría contener valores privados.
 
-## Copia explícita, pendiente de revisión
+## Copia explícita y recuperación
 
 Para la copia definitiva se recomienda el [respaldo cifrado y su recuperación](RESPALDO_CUENTAS.md). `--respaldar` crea y verifica el archivo; `--aplicar-respaldo` importa exactamente esa copia, sin volver a leer MongoDB. La lectura inicial de varias colecciones requiere detener las escrituras de cuentas durante la ventana de migración. La auditoría anterior no sustituye esa pausa.
 
-**No ejecutar sobre cuentas reales hasta completar la integración SQL y aprobar la copia y el cambio de producción.** Los siguientes comandos documentan el procedimiento; no se ejecutan al iniciar FastAPI.
+**La copia de producción ya se realizó; no repetir sobre el destino activo.** Los siguientes comandos conservan el procedimiento de preparación de un destino nuevo, no se ejecutan al iniciar FastAPI. La copia efectuada en Railway utilizó la variante de respaldo cifrado descrita arriba.
 
 ```powershell
 .\.venv-interfaz\Scripts\python.exe -m scripts.migrar_usuarios_mysql --env-file .env.mysql --crear-esquema
@@ -92,15 +92,15 @@ $env:MYSQL_TEST_ENV = "C:\ruta-privada\.env.mysql-pruebas"
 .\.venv-interfaz\Scripts\python.exe -m pytest pruebas_interfaz/test_preparacion_mysql.py pruebas_interfaz/test_mysql_real.py -q
 ```
 
-Sin la configuración local, las pruebas que requieren MySQL se omiten: eso no equivale a verificar Railway. No se ejecutaron pruebas sobre una base Railway ni se migraron usuarios reales.
+Sin la configuración local, las pruebas que requieren MySQL se omiten: eso no equivale a verificar Railway. Las suites usan bases locales sintéticas. Posteriormente, el usuario ejecutó la copia real desde su PC y se verificó la conexión conjunta Railway/Atlas desde el backend público; ver [el registro de producción](ESTADO_PRODUCCION.md).
 
-## Siguiente etapa
+## Seguimiento
 
-Los repositorios de ambos contratos y los recorridos React/HTTP con MySQL local ya están implementados y probados; consulta [la integración FastAPI](USUARIOS_MYSQL_FASTAPI.md). Queda verificar respaldos/restauración, auditar y copiar cuentas reales durante una ventana de mantenimiento, comprobar Railway junto a Atlas y activar el almacenamiento SQL en producción con sus secretos. La preparación del esquema por sí sola no ejecuta esos pasos.
+Los repositorios de ambos contratos, la copia real y la activación pública están completados; consulta [la integración FastAPI](USUARIOS_MYSQL_FASTAPI.md). Quedan la comprobación manual de las cuentas por su titular y el respaldo periódico del MySQL activo con prueba de restauración. El origen MongoDB conservado no recibe las nuevas escrituras de cuentas.
 
 ## Adaptación de las cinco tablas existentes de Railway
 
-El usuario facilitó los `SHOW CREATE TABLE` de `usuarios`, `preferencias`, `generos`, `preferencias_generos` y `lista_deseados`. La referencia se conserva en `mysql/esquema_railway_base.sql`; **no es una exportación completa de la base ni un respaldo de sus datos**. Esta variante se probó localmente reproduciendo esas estructuras. La conexión directa desde este entorno a Railway fue rechazada, por lo que esta ampliación no se ejecutó allí.
+El usuario facilitó los `SHOW CREATE TABLE` de `usuarios`, `preferencias`, `generos`, `preferencias_generos` y `lista_deseados`. La referencia se conserva en `mysql/esquema_railway_base.sql`; **no es una exportación completa de la base ni un respaldo de sus datos**. Esta variante se probó localmente reproduciendo esas estructuras. La conexión directa desde este entorno a Railway fue rechazada; el usuario ejecutó después la ampliación desde su PC y compartió el resultado correcto con las tablas vacías y una fila de control.
 
 El preparador conserva los tipos originales: identificadores `CHAR(24)` con collation `utf8mb4_0900_ai_ci`, géneros con `INT` firmado, presupuestos `DECIMAL(10,2)`, nombres de hasta 100 caracteres y fechas de registro/deseados `DATETIME(3)` obligatorias. No intenta convertirlos a los del esquema de destino vacío.
 
@@ -122,4 +122,4 @@ Usar esta segunda opción en lugar de `--crear-esquema` cuando están presentes 
 
 `--aplicar` reconoce ambos perfiles por su huella. **Sigue exigiendo todas las tablas de datos vacías**, incluidos géneros; no hace merge ni reemplaza usuarios del destino. Si existen datos, solo se puede preparar la estructura y luego diseñar una reconciliación explícita; no vaciar las tablas para forzar la importación. Para el perfil Railway, valida nombres de hasta 100 caracteres, fechas presentes con precisión de milisegundos e importes representables exactamente en `DECIMAL(10,2)`. Rechaza cualquier pérdida de precisión. La collation existente considera equivalentes ciertas variantes de mayúsculas y acentos: si dos correos o géneros entran en conflicto, la transacción revierte sin fusionarlos ni inventar nombres.
 
-La API continúa usando MongoDB para las cuentas después de esta preparación si no se activa explícitamente `USERS_STORE=mysql`. No se cambian variables de Render, el servicio `gamefinder` de Railway ni despliegues al ejecutar el preparador. Los repositorios SQL ya están implementados; la copia de cuentas y el cambio público siguen pendientes según [el procedimiento FastAPI](USUARIOS_MYSQL_FASTAPI.md).
+El preparador no cambia por sí mismo el motor de la API ni despliega servicios. Tras esa preparación, el usuario realizó la copia y se activó `USERS_STORE=mysql` en Render, según [el registro verificado](ESTADO_PRODUCCION.md). Conservar esa configuración para las cuentas actuales.
