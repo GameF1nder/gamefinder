@@ -5,7 +5,7 @@ import { errorMessage } from '../services/http';
 import { Img, Icon } from '../components/common';
 import { WishButton, GameCard } from '../components/GameCard';
 import { Loading, ErrorState } from '../components/Status';
-import OfferComparison from '../components/OfferComparison';
+import LivePrices from '../components/LivePrices';
 import GameInformation from '../components/GameInformation';
 import Reviews from '../components/Reviews';
 
@@ -65,7 +65,7 @@ export default function GameDetail({ id, back }: { id: string; back: () => void 
         <div id={`${tabId}-tabs`} role="tablist" aria-label="Información del videojuego" className="flex scroll-mt-36 border-b border-blue-500/25">{tabs.map(value => <button key={value} role="tab" id={`${tabId}-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} aria-controls={`${tabId}-panel`} onClick={() => setTab(value)} onKeyDown={moveTab} className={`flex-1 border-b-2 px-4 py-4 text-xs font-semibold transition ${tab === value ? 'border-blue-500 text-blue-400' : 'border-transparent text-slate-400 hover:text-blue-400'}`}>{value}</button>)}</div>
         <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`} tabIndex={0}>{tab === 'Información' ? <GameInformation game={game} /> : <Reviews gameId={id} changed={() => { void obtenerJuego(id).then(setGame).catch(err => setError(errorMessage(err))); }} />}</div>
       </section>
-      <aside className="min-w-0" aria-label="Tiendas y precios del videojuego"><OfferComparison game={game} /></aside>
+      <aside className="min-w-0" aria-label="Tiendas y precios del videojuego"><LivePrices key={game.id} game={game} /></aside>
     </div>
     {!!related.length && <section className="mx-auto max-w-[1500px] px-4 py-6 lg:px-8"><h2 className="mb-4 text-lg font-bold">Juegos relacionados por género</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{related.map(item => <GameCard key={item.id} game={item} />)}</div></section>}
     {relatedError && <p className="mx-auto max-w-[1500px] px-4 text-xs text-slate-400">No pudimos cargar los juegos relacionados.</p>}

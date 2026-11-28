@@ -2,8 +2,8 @@ export class ApiError extends Error { constructor(public status: number, message
 const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 let onExpired = () => {};
 export const setSessionExpiredHandler = (fn: () => void) => { onExpired = fn; };
-export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const timeout = AbortSignal.timeout(15000);
+export async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15000): Promise<T> {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let response: Response;
   try {
