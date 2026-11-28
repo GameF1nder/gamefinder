@@ -1,6 +1,6 @@
 # Preparación de usuarios en MySQL y catálogo en MongoDB
 
-Esta etapa añade el esquema, un migrador explícito y pruebas con MySQL real. **FastAPI todavía consulta MongoDB para usuarios.** No se ha creado un servicio Railway, copiado cuentas reales ni cambiado producción. La integración de los repositorios SQL con ambas APIs es una etapa posterior; cambiar solamente una URL no realiza esa integración.
+Esta etapa añade el esquema, un migrador explícito y pruebas con MySQL real. **FastAPI todavía consulta MongoDB para usuarios.** Existe un servicio MySQL de Railway aportado por el usuario; estos cambios no crean servicios, copian cuentas reales ni cambian producción. La integración de los repositorios SQL con ambas APIs es una etapa posterior; cambiar solamente una URL no realiza esa integración.
 
 ## Distribución de datos
 
@@ -72,3 +72,29 @@ Sin la configuración local, las pruebas que requieren MySQL se omiten: eso no e
 ## Siguiente etapa
 
 Implementar repositorios SQL para registro, autenticación, perfiles, permisos, preferencias, deseados, calificaciones, sesiones y auditoría; adaptar ambos contratos FastAPI sin cambiar sus consumidores. Resolver la combinación del catálogo MongoDB con promedios y recomendaciones SQL. Añadir vencimiento y limpieza de sesiones (MySQL no tiene el TTL de MongoDB). Ejecutar pruebas completas React → FastAPI → MySQL/MongoDB y verificar restauración de respaldos. Solo entonces revisar el cambio de producción con el usuario.
+
+## Adaptación de las cinco tablas existentes de Railway
+
+El usuario facilitó los `SHOW CREATE TABLE` de `usuarios`, `preferencias`, `generos`, `preferencias_generos` y `lista_deseados`. La referencia se conserva en `mysql/esquema_railway_base.sql`; **no es una exportación completa de la base ni un respaldo de sus datos**. Esta variante se probó localmente reproduciendo esas estructuras. La conexión directa desde este entorno a Railway fue rechazada, por lo que esta ampliación no se ejecutó allí.
+
+El preparador conserva los tipos originales: identificadores `CHAR(24)` con collation `utf8mb4_0900_ai_ci`, géneros con `INT` firmado, presupuestos `DECIMAL(10,2)`, nombres de hasta 100 caracteres y fechas de registro/deseados `DATETIME(3)` obligatorias. No intenta convertirlos a los del esquema de destino vacío.
+
+Solo añade `usuarios.rol` y `usuarios.activo`, `preferencias_generos.posicion` y las tablas nuevas de plataformas, preferencias de plataformas, calificaciones, sesiones, registros y control de migración. `posicion` es nullable: una asociación anterior sin orden explícito conserva `NULL`; las asociaciones importadas reciben su posición original. Las cuentas que ya existen reciben rol `usuario` y estado activo; no se conceden permisos de administrador automáticamente ni se copian roles desde MongoDB sobre cuentas existentes.
+
+Antes de cualquier DDL, verifica columnas base, tipos, collation, motor, unicidad, relaciones con borrado en cascada y las restricciones del presupuesto. Rechaza columnas o tablas no reconocidas, y ampliaciones anteriores que no tengan su marcador. La preparación aditiva admite registros existentes y no los elimina, aunque sus cambios DDL pueden bloquear brevemente las tablas. Crear un respaldo y usar una ventana de mantenimiento antes de aplicarla en Railway. No es una operación DDL transaccional: registra su versión y huella primero y permite reanudar una interrupción con la misma versión.
+
+Comandos en la **terminal del BACKEND**, raíz del repositorio, después de instalar las dependencias y configurar `.env.mysql` privado:
+
+```powershell
+# Solo lee estructura y conteos SQL; no lee cuentas MongoDB.
+.\.venv-interfaz\Scripts\python.exe -m scripts.migrar_usuarios_mysql --env-file .env.mysql --auditar-destino
+
+# Añade las piezas faltantes sin reemplazar las cinco tablas.
+.\.venv-interfaz\Scripts\python.exe -m scripts.migrar_usuarios_mysql --env-file .env.mysql --adaptar-esquema-existente
+```
+
+Usar esta segunda opción en lugar de `--crear-esquema` cuando están presentes las cinco tablas. No ejecutar manualmente `esquema_railway_base.sql` o `ampliacion_railway.sql`: el preparador debe auditar y registrar los pasos.
+
+`--aplicar` reconoce ambos perfiles por su huella. **Sigue exigiendo todas las tablas de datos vacías**, incluidos géneros; no hace merge ni reemplaza usuarios del destino. Si existen datos, solo se puede preparar la estructura y luego diseñar una reconciliación explícita; no vaciar las tablas para forzar la importación. Para el perfil Railway, valida nombres de hasta 100 caracteres, fechas presentes con precisión de milisegundos e importes representables exactamente en `DECIMAL(10,2)`. Rechaza cualquier pérdida de precisión. La collation existente considera equivalentes ciertas variantes de mayúsculas y acentos: si dos correos o géneros entran en conflicto, la transacción revierte sin fusionarlos ni inventar nombres.
+
+La API continúa usando MongoDB para las cuentas después de esta preparación. No se cambian variables de Render, el servicio `gamefinder` de Railway ni despliegues al ejecutar el preparador o fusionar su PR. Falta la implementación y verificación de los repositorios SQL descrita en la etapa siguiente.

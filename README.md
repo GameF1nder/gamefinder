@@ -1,6 +1,6 @@
 # GameFinder
 
-Se está preparando la separación de usuarios en MySQL y catálogo en MongoDB Atlas. El esquema y el migrador están disponibles; la aplicación todavía usa MongoDB para las cuentas. Consulta [alcance, pruebas y pasos pendientes de la migración](docs/MIGRACION_MYSQL.md).
+Se está preparando la separación de usuarios en MySQL y catálogo en MongoDB Atlas. El esquema y el migrador están disponibles, incluida la ampliación de las cinco tablas Railway existentes sin reemplazarlas; la aplicación todavía usa MongoDB para las cuentas. Consulta [alcance, pruebas y pasos pendientes de la migración](docs/MIGRACION_MYSQL.md).
 
 GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
 
