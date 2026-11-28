@@ -57,6 +57,7 @@ class Tienda(MongoModel):
     id: Optional[PyObjectId] = Field(default=None, alias="_id")
     nombre: str
     url_base: Optional[str] = None
+    plataformas: Optional[list[str]] = None
 
 
 class Usuario(MongoModel):
