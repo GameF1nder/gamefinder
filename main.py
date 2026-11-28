@@ -3,6 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from integracion_frontend.validation import error_validacion
 from integracion_frontend import config
+from app.personas.http import register_handlers, storage_lifespan
 
 from app.routers import juegos
 from app.routers import usuarios
@@ -16,7 +17,8 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 
-app = FastAPI(title="API GameFinder")
+app = FastAPI(title="API GameFinder", lifespan=storage_lifespan)
+register_handlers(app)
 app.add_exception_handler(RequestValidationError, error_validacion)
 
 # Configuración de límites de solicitudes

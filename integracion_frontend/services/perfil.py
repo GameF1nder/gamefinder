@@ -1,5 +1,6 @@
 """Lecturas del perfil; no modifica documentos ni prepara nuevos índices."""
 from bson import ObjectId
+from app.personas import personas
 
 
 async def juegos_de_resenas(db, rows):
@@ -11,16 +12,8 @@ async def juegos_de_resenas(db, rows):
 
 
 async def resumen_calificaciones(db, usuario_id):
-    result = await db.calificaciones.aggregate([
-        {'$match': {'usuarioId': usuario_id}},
-        {'$facet': {
-            'estadisticas': [{'$group': {'_id': None, 'total': {'$sum': 1}, 'promedio': {'$avg': '$puntaje'}}}],
-            'ultimas': [{'$sort': {'fecha': -1, '_id': -1}}, {'$limit': 3}],
-        }},
-    ]).to_list(length=1)
-    data = result[0] if result else {}
-    stats = next(iter(data.get('estadisticas', [])), {'total': 0, 'promedio': None})
-    return {'total': stats['total'], 'promedio': stats['promedio'], 'ultimas': await juegos_de_resenas(db, data.get('ultimas', []))}
+    data = await personas(db).user_summary(usuario_id)
+    return {**data, 'ultimas': await juegos_de_resenas(db, data['ultimas'])}
 
 
 async def precios_deseados(db, actual):

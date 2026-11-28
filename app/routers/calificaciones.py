@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
 from app.database import get_db
+from app.personas import personas
 from app.security import get_current_user, autor_resena
 from integracion_frontend.services.calificaciones import crear, listar
 
@@ -55,7 +56,7 @@ async def modificar_calificacion(
     usuario_actual: dict = Depends(get_current_user),
 ):
     oid = validar_id(calificacion_id)
-    actual = await db.calificaciones.find_one({"_id": oid})
+    actual = await personas(db).review(oid)
     if not actual:
         raise HTTPException(404, "Calificación no encontrada")
     autor_resena(actual, usuario_actual)
@@ -63,10 +64,10 @@ async def modificar_calificacion(
     if not cambios or any(v is None for v in cambios.values()):
         raise HTTPException(status_code=400, detail="Envía puntaje y/o comentario válidos")
     cambios["fecha"] = datetime.now(timezone.utc)
-    resultado = await db.calificaciones.update_one({"_id": oid, "usuarioId": usuario_actual["_id"]}, {"$set": cambios})
-    if resultado.matched_count == 0:
+    matched = await personas(db).update_review(oid, usuario_actual["_id"], cambios)
+    if not matched:
         raise HTTPException(status_code=404, detail="Calificación no encontrada")
-    return serializar(await db.calificaciones.find_one({"_id": oid}))
+    return serializar(await personas(db).review(oid))
 
 
 @router.delete("/{calificacion_id}")
@@ -76,13 +77,13 @@ async def eliminar_calificacion(
     usuario_actual: dict = Depends(get_current_user),
 ):
     oid = validar_id(calificacion_id)
-    actual = await db.calificaciones.find_one({"_id": oid})
+    actual = await personas(db).review(oid)
     if not actual:
         raise HTTPException(404, "Calificación no encontrada")
     # La moderación permite eliminar; nunca reescribir la opinión de otra persona.
     if usuario_actual.get("rol") != "admin":
         autor_resena(actual, usuario_actual)
-    resultado = await db.calificaciones.delete_one({"_id": oid, "usuarioId": actual["usuarioId"]})
-    if resultado.deleted_count == 0:
+    deleted = await personas(db).delete_review(oid, actual["usuarioId"])
+    if not deleted:
         raise HTTPException(status_code=404, detail="Calificación no encontrada")
     return {"mensaje": "Calificación eliminada exitosamente", "calificacionId": calificacion_id}

@@ -10,6 +10,7 @@ from integracion_frontend.services.catalogo import catalogo, agregar_promedios
 from integracion_frontend.services.calificaciones import crear, listar
 from integracion_frontend.services.ofertas import cambiar_oferta, consultar_ofertas, auditar
 from integracion_frontend.limiter import limiter
+from app.personas import personas
 
 router = APIRouter(prefix='/juegos', tags=['Juegos'])
 
@@ -54,7 +55,8 @@ async def buscar_juegos(q: str = Query(..., min_length=1, max_length=150), db=De
 
 @router.get('/estadisticas/calificaciones')
 async def estadisticas_juegos(db=Depends(get_db)):
-    stats = await db.calificaciones.aggregate([{'$match': {'visible': {'$ne': False}}}, {'$group': {'_id': '$juegoId', 'total_reseñas': {'$sum': 1}, 'promedio_puntaje': {'$avg': '$puntaje'}}}, {'$sort': {'promedio_puntaje': -1}}, {'$limit': 100}]).to_list(length=100)
+    rows = await personas(db).review_stats(limit=100)
+    stats = [{'_id':r['_id'], 'total_reseñas':r['total'], 'promedio_puntaje':r['promedio']} for r in rows]
     return serializar(stats)
 
 @router.post('/', status_code=201)

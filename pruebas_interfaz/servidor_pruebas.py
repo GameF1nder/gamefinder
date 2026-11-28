@@ -6,6 +6,7 @@ import uuid
 if os.getenv('GAMEFINDER_TEST_SERVER') != '1':
     raise RuntimeError('Este servidor solo se habilita explícitamente para pruebas')
 os.environ['GAMEFINDER_TEST_MODE'] = '1'
+os.environ['USERS_STORE'] = 'mongo'
 os.environ['ENVIRONMENT'] = 'development'
 os.environ['COOKIE_SECURE'] = 'false'
 os.environ['COOKIE_SAMESITE'] = 'lax'
@@ -20,6 +21,8 @@ from datetime import datetime, timezone
 from mongomock_motor import AsyncMongoMockClient
 from bson import ObjectId
 from fastapi import FastAPI
+from starlette.concurrency import run_in_threadpool
+from app.personas import personas
 from main_interfaz import app
 from integracion_frontend.aplicacion import app as api_interfaz
 from integracion_frontend.services import precios_reales
@@ -58,6 +61,7 @@ from pruebas_interfaz.mongodb_real import conectar_pruebas, limpiar_colecciones
 
 isolated = os.getenv('GAMEFINDER_MONGODB_REAL') == '1'
 owner_token = None
+sql_fixture = None
 
 if os.getenv('TEST_MONGODB_URI'):
     from motor.motor_asyncio import AsyncIOMotorClient
@@ -71,6 +75,8 @@ app.dependency_overrides[get_db]=lambda:db
 api_interfaz.dependency_overrides[get_db]=lambda:db
 
 async def reset():
+    if sql_fixture is not None:
+        await run_in_threadpool(sql_fixture.reset)
     if isolated:
         await limpiar_colecciones(db, owner_token)
     else:
@@ -79,7 +85,7 @@ async def reset():
     await crear_indices(db)
     # Cuenta administrativa exclusiva de esta base descartable, nunca del producto.
     import bcrypt
-    await db.usuarios.insert_one({'nombre': 'Admin de pruebas', 'correo': 'admin-test@example.com', 'contrasenaHash': bcrypt.hashpw(b'ClaveSoloPruebas123!', bcrypt.gensalt(rounds=4)).decode(), 'rol': 'admin', 'listaDeseados': []})
+    await personas(db).create_user({'nombre': 'Admin de pruebas', 'correo': 'admin-test@example.com', 'contrasenaHash': bcrypt.hashpw(b'ClaveSoloPruebas123!', bcrypt.gensalt(rounds=4)).decode(), 'rol': 'admin', 'listaDeseados': [], 'fechaRegistro':datetime.now(timezone.utc)})
     tid=ObjectId('000000000000000000000010');gid=ObjectId('000000000000000000000001')
     await db.tiendas.insert_one({'_id':tid,'nombre':'Tienda de prueba (datos sintéticos)'})
     stores_platforms = [
@@ -121,15 +127,21 @@ async def reset():
 
 @asynccontextmanager
 async def lifespan(application):
-    global mongo_client, db, owner_token
+    global mongo_client, db, owner_token, sql_fixture
     if isolated:
         mongo_client, db, owner_token = await conectar_pruebas()
     try:
+        if os.getenv('MYSQL_HTTP_TEST_ENV'):
+            from pruebas_interfaz.mysql_http import SQLHTTPFixture
+            sql_fixture = SQLHTTPFixture(os.environ['MYSQL_HTTP_TEST_ENV'])
+            await run_in_threadpool(sql_fixture.start)
         if mongo_client is not None:
             await mongo_client.admin.command('ping')
         await reset()
         yield
     finally:
+        if sql_fixture is not None:
+            await run_in_threadpool(sql_fixture.close)
         if mongo_client is not None:
             try:
                 if isolated:

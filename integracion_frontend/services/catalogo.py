@@ -1,6 +1,7 @@
 """Catálogo paginado; nunca compara monedas distintas ni usa mínimos obsoletos."""
 import re
 from integracion_frontend.services.common import serializar
+from app.personas import personas
 
 
 def pipeline_catalogo(q='', genero=None, plataforma=None, precio_min=None, precio_max=None, sort='titulo'):
@@ -28,7 +29,7 @@ def pipeline_catalogo(q='', genero=None, plataforma=None, precio_min=None, preci
 
 async def agregar_promedios(db, juegos):
     ids = [j['_id'] for j in juegos]
-    rows = await db.calificaciones.aggregate([{'$match': {'juegoId': {'$in': ids}, 'visible': {'$ne': False}}}, {'$group': {'_id': '$juegoId', 'promedio': {'$avg': '$puntaje'}, 'total': {'$sum': 1}}}]).to_list(length=len(ids)) if ids else []
+    rows = await personas(db).review_stats(ids) if ids else []
     stats = {r['_id']: r for r in rows}
     for juego in juegos:
         stat = stats.get(juego['_id'], {})

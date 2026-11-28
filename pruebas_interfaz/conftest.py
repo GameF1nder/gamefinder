@@ -2,6 +2,7 @@
 import os
 import uuid
 os.environ['GAMEFINDER_TEST_MODE'] = '1'
+os.environ['USERS_STORE'] = 'mongo'
 os.environ['ENVIRONMENT'] = 'development'
 os.environ['COOKIE_SECURE'] = 'false'
 os.environ['COOKIE_SAMESITE'] = 'lax'

@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, Query
 from integracion_frontend.database import get_db
 from integracion_frontend.security import get_admin
 from integracion_frontend.services.common import serializar
+from app.personas import personas
 router = APIRouter(prefix='/admin', tags=['Administración'], dependencies=[Depends(get_admin)])
 
 @router.get('/registros')
 async def registros(skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100), db=Depends(get_db)):
-    return serializar(await db.registros.find().sort('fecha', -1).skip(skip).limit(limit).to_list(length=limit))
+    return serializar(await personas(db).audits(skip, limit))
 
 @router.get('/juegos')
 async def juegos_admin(q: str = Query('', max_length=150), skip: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=100), db=Depends(get_db)):

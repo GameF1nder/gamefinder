@@ -1,10 +1,8 @@
-"""Cuentas, sesiones revocables, perfil y listas guardadas en MongoDB."""
-import re
+"""Cuentas, sesiones revocables, perfil y listas mediante el repositorio activo."""
 from datetime import datetime, timezone
 import bcrypt
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 from integracion_frontend import config
 from integracion_frontend.database import get_db
@@ -14,6 +12,7 @@ from integracion_frontend.services.common import publico, serializar, validar_id
 from integracion_frontend.services.catalogo import catalogo
 from integracion_frontend.services.perfil import juegos_de_resenas, resumen_calificaciones, precios_deseados
 from integracion_frontend.limiter import limiter
+from app.personas import personas, StoreConflict
 
 router = APIRouter(prefix='/usuarios', tags=['Usuarios'])
 
@@ -26,20 +25,20 @@ async def listar_usuarios(db=Depends(get_db), actual=Depends(get_current_user)):
 async def crear_usuario(request: Request, datos: UsuarioCreate, db=Depends(get_db)):
     clave()  # Evita crear una cuenta si el servidor no puede iniciar sesiones.
     correo = str(datos.correo).lower()
-    if await db.usuarios.find_one({'correo': {'$regex': '^' + re.escape(correo) + '$', '$options': 'i'}}):
+    if await personas(db).user_email(correo):
         raise HTTPException(409, 'El correo ya está registrado')
     hash_password = await run_in_threadpool(bcrypt.hashpw, datos.contrasena.encode(), bcrypt.gensalt())
     doc = {'nombre': datos.nombre, 'correo': correo, 'contrasenaHash': hash_password.decode(), 'fechaRegistro': datetime.now(timezone.utc), 'preferencias': datos.preferencias.model_dump() if datos.preferencias else None, 'listaDeseados': [], 'rol': 'usuario', 'activo': True}
     try:
-        await db.usuarios.insert_one(doc)
-    except DuplicateKeyError:
+        doc = await personas(db).create_user(doc)
+    except StoreConflict:
         raise HTTPException(409, 'El correo ya está registrado')
     return publico(doc)
 
 @router.post('/login')
 @limiter.limit('5/minute')
 async def login_usuario(request: Request, response: Response, credenciales: LoginRequest, db=Depends(get_db)):
-    user = await db.usuarios.find_one({'correo': {'$regex': '^' + re.escape(str(credenciales.correo)) + '$', '$options': 'i'}, 'activo': {'$ne': False}})
+    user = await personas(db).user_email(str(credenciales.correo), active=True)
     valid = False
     if user:
         try:
@@ -58,7 +57,7 @@ async def mi_perfil(actual=Depends(get_current_user)):
 
 @router.post('/logout')
 async def logout(response: Response, db=Depends(get_db), actual=Depends(get_current_user)):
-    await db.sesiones.delete_one({'_id': actual['_sessionId']})
+    await personas(db).revoke_session(actual['_sessionId'])
     response.delete_cookie(config.COOKIE_NAME, path='/', httponly=True, secure=config.COOKIE_SECURE, samesite=config.COOKIE_SAMESITE)
     return {'mensaje': 'Sesión cerrada'}
 
@@ -66,7 +65,7 @@ async def logout(response: Response, db=Depends(get_db), actual=Depends(get_curr
 async def mis_calificaciones(skip: int = 0, db=Depends(get_db), actual=Depends(get_current_user)):
     if skip < 0:
         raise HTTPException(422, 'Paginación inválida')
-    rows = await db.calificaciones.find({'usuarioId': actual['_id']}).sort([('fecha', -1), ('_id', -1)]).skip(skip).limit(50).to_list(length=50)
+    rows = await personas(db).user_reviews(actual['_id'], skip, 50)
     return serializar(await juegos_de_resenas(db, rows))
 
 @router.get('/me/resumen-calificaciones')
@@ -87,8 +86,7 @@ async def obtener_usuario_por_id(usuario_id: str, db=Depends(get_db), actual=Dep
 @router.put('/{usuario_id}')
 async def actualizar_perfil(usuario_id: str, datos: PerfilUpdate, db=Depends(get_db), actual=Depends(get_current_user)):
     propietario(usuario_id, actual)
-    await db.usuarios.update_one({'_id': validar_id(usuario_id)}, {'$set': datos.model_dump()})
-    return publico(await db.usuarios.find_one({'_id': validar_id(usuario_id)}))
+    return publico(await personas(db).profile(validar_id(usuario_id), datos.model_dump()))
 
 @router.get('/{usuario_id}/deseados')
 async def obtener_lista_deseados(usuario_id: str, db=Depends(get_db), actual=Depends(get_current_user)):
@@ -105,13 +103,13 @@ async def agregar_a_deseados(usuario_id: str, juego_id: str, db=Depends(get_db),
     gid = validar_id(juego_id)
     if not await db.juegos.find_one({'_id': gid, 'activo': {'$ne': False}}):
         raise HTTPException(404, 'Juego no encontrado')
-    await db.usuarios.update_one({'_id': validar_id(usuario_id), 'listaDeseados.juegoId': {'$ne': gid}}, {'$push': {'listaDeseados': {'juegoId': gid, 'fechaAgregado': datetime.now(timezone.utc)}}})
+    await personas(db).add_desired(validar_id(usuario_id), gid, datetime.now(timezone.utc))
     return {'mensaje': 'Juego guardado en tu lista'}
 
 @router.delete('/{usuario_id}/deseados/{juego_id}')
 async def eliminar_de_deseados(usuario_id: str, juego_id: str, db=Depends(get_db), actual=Depends(get_current_user)):
     propietario(usuario_id, actual)
-    await db.usuarios.update_one({'_id': validar_id(usuario_id)}, {'$pull': {'listaDeseados': {'juegoId': validar_id(juego_id)}}})
+    await personas(db).remove_desired(validar_id(usuario_id), validar_id(juego_id))
     return {'mensaje': 'Juego quitado de tu lista'}
 
 @router.get('/{usuario_id}/recomendaciones')
@@ -126,6 +124,5 @@ async def obtener_recomendaciones(usuario_id: str, db=Depends(get_db), actual=De
 async def eliminar_usuario(usuario_id: str, db=Depends(get_db), actual=Depends(get_current_user)):
     propietario(usuario_id, actual)
     # Desactivación reversible; no se eliminan datos ni reseñas existentes.
-    await db.usuarios.update_one({'_id': validar_id(usuario_id)}, {'$set': {'activo': False}})
-    await db.sesiones.delete_many({'usuarioId': validar_id(usuario_id)})
+    await personas(db).deactivate(validar_id(usuario_id))
     return {'mensaje': 'Cuenta desactivada'}
