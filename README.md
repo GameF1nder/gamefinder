@@ -1,6 +1,6 @@
 # GameFinder
 
-Se está preparando la separación de usuarios en MySQL y catálogo en MongoDB Atlas. El esquema y el migrador están disponibles, incluida la ampliación de las cinco tablas Railway existentes sin reemplazarlas; la aplicación todavía usa MongoDB para las cuentas. Consulta [alcance, pruebas y pasos pendientes de la migración](docs/MIGRACION_MYSQL.md).
+La separación de usuarios en MySQL y catálogo en MongoDB Atlas ya tiene esquema, migrador y repositorios FastAPI opcionales. `USERS_STORE=mongo` conserva el comportamiento actual; la activación MySQL en producción y la copia de cuentas siguen pendientes. Consulta [integración, configuración y pruebas de ambas APIs](docs/USUARIOS_MYSQL_FASTAPI.md) y [el procedimiento de migración](docs/MIGRACION_MYSQL.md).
 
 GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
 
@@ -28,7 +28,7 @@ GameFinder es una plataforma web de búsqueda, comparación de precios y recomen
 ## Tecnologías Utilizadas
 
 * **Backend:** Python, FastAPI, Pydantic v2 (para validación y serialización BSON/ObjectId).
-* **Base de Datos:** MongoDB (NoSQL) con Motor (Driver asíncrono).
+* **Base de Datos:** MongoDB con Motor para el catálogo; MySQL con PyMySQL como opción de cuentas mediante `USERS_STORE=mysql`, pendiente de activación en producción.
 * **Infraestructura:** MongoDB Atlas, backend FastAPI en Render y frontend React/Vite en Vercel.
 * **Control de Versiones:** Git y GitHub.
 

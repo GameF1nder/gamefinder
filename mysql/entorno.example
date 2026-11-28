@@ -1,4 +1,5 @@
 # Copiar como .env.mysql privado fuera de Git.
+# Activar USERS_STORE=mysql en .env o en el entorno del backend, tras verificar.
 MYSQL_HOST=
 MYSQL_PORT=3306
 MYSQL_USER=

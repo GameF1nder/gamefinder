@@ -1,0 +1,100 @@
+# FastAPI con cuentas MySQL y catálogo MongoDB
+
+## Alcance y estado
+
+La aplicación admite dos repositorios de cuentas. `USERS_STORE=mongo` conserva el almacenamiento actual y es el valor predeterminado. `USERS_STORE=mysql` utiliza las tablas SQL preparadas para usuarios, preferencias, géneros/plataformas de preferencias, deseados, calificaciones, sesiones y registros. No hay copia, sincronización ni fallback automático entre ambos motores.
+
+Ambas APIs (`/usuarios`, `/calificaciones`, `/juegos` y los contratos `/interfaz/...`) usan el mismo repositorio seleccionado. Mantienen sus rutas, campos JSON, cookies HttpOnly, Bearer y comprobaciones de titularidad/roles. El catálogo, tiendas, ofertas y búsqueda permanecen en MongoDB; el backend combina sus juegos con las calificaciones SQL para calcular promedios, estadísticas, perfil y recomendaciones. Las reseñas públicas siguen usando el nombre `Jugador` y una lista explícita de campos públicos.
+
+La ampliación de las tablas de Railway ya fue ejecutada por el usuario y reportó tablas de datos vacías. **Esta integración todavía no activa MySQL en producción, copia cuentas reales ni despliega el backend.** La base de producción continúa elegida mediante su configuración actual. No registrar cuentas de prueba en el destino definitivo de la migración: el importador exige tablas de datos vacías.
+
+## Arquitectura
+
+- `app/personas/__init__.py`: selección explícita del repositorio y errores de dominio.
+- `app/personas/mongo.py`: operaciones MongoDB conservadas, sin simular una colección SQL.
+- `app/personas/sql.py`: SQL parametrizado y transacciones por operación, transformación al contrato de documentos existente. PyMySQL se ejecuta en el threadpool de FastAPI, no en el event loop.
+- `app/personas/http.py`: errores 503/409/422 sin mensajes privados del controlador y comprobación del esquema al arrancar.
+- `mysql/conexion.py`: conexión privada y validación TLS, incluida identidad explícita detrás del proxy Railway.
+
+Las operaciones SQL abren y cierran una conexión por transacción; no comparten una conexión entre hilos ni utilizan un pool global sin límites. El threadpool de Starlette acota las operaciones síncronas simultáneas (por defecto 40 por proceso). Dimensionar trabajadores y conexiones conjuntamente antes de escalar; no se verificó carga de producción. Los resúmenes del catálogo consultan las calificaciones agrupadas para el lote de juegos solicitado.
+
+La edición de nombre y preferencias se confirma en una transacción. Los deseados conservan su unicidad; las reseñas conservan la restricción usuario/juego, medias estrellas y autoría. Las sesiones comprueban su vencimiento en cada solicitud y se revocan en ambas APIs al cerrar sesión. Al iniciar sesión se eliminan hasta 1000 sesiones vencidas mediante su índice; no se depende de un TTL de MongoDB. Desactivar la cuenta desde `/interfaz` conserva sus datos y revoca sesiones en una transacción. La eliminación física original respeta las cascadas SQL y conserva el actor original de la auditoría.
+
+## Configuración privada
+
+Instalar en la **terminal del BACKEND**, raíz del repositorio:
+
+```powershell
+.\.venv-interfaz\Scripts\python.exe -m pip install -r requirements-interfaz.lock.txt
+```
+
+Conservar MongoDB y JWT en `.env` y seleccionar el motor de cuentas allí o en las variables del proceso:
+
+```dotenv
+USERS_STORE=mongo
+```
+
+`mongo` es la configuración durante esta preparación. Para la futura activación revisada, `USERS_STORE=mysql`. El selector se lee del entorno del backend (incluido `.env`), no de `.env.mysql`.
+
+El repositorio SQL carga las variables privadas de `.env.mysql` en la raíz y luego las variables del proceso, que tienen prioridad. En producción puede omitirse ese archivo y configurar exclusivamente secretos del proveedor. Ejemplo, sin credenciales reales:
+
+```dotenv
+MYSQL_PUBLIC_URL=mysql://USUARIO:CONTRASENA@HOST_PUBLICO:PUERTO/BASE
+MYSQL_TLS=required
+MYSQL_SSL_CA=certificados/railway-ca.pem
+MYSQL_TLS_SERVER_NAME=MySQL_Server_8.4.13_Auto_Generated_Server_Certificate
+```
+
+El nombre anterior es el que el usuario comprobó en este certificado concreto; verificar nuevamente si se recrea el servicio. La CA debe proceder de Railway autenticado. En Render usar una ruta absoluta hacia un archivo secreto montado con la CA y una cuenta MySQL de aplicación limitada al esquema. No usar `MYSQL_URL` interno de Railway desde Render. Ninguna variable MySQL debe llegar a Vercel, código React ni variables `VITE_*`. No publicar `.env.mysql` ni claves privadas.
+
+El contenedor incorpora los módulos SQL y sus dependencias; `.dockerignore` permite únicamente código y excluye archivos `.env`, cachés y bytecode. No monta pruebas ni endpoints `__tests__` en producción.
+
+## Verificar y ejecutar
+
+Para la futura ejecución local con MySQL seleccionado y una configuración preparada, en la **terminal del BACKEND**:
+
+```powershell
+.\.venv-interfaz\Scripts\python.exe -m uvicorn main_interfaz:app --reload --port 8000
+```
+
+El arranque MySQL comprueba columnas y marcador de preparación, sin ejecutar DDL ni importar cuentas. Una configuración incorrecta impide arrancar; un fallo durante una solicitud produce 503 sin recurrir a las cuentas antiguas de MongoDB. `USERS_STORE` inválido también falla, sin elegir silenciosamente otro motor.
+
+Lecturas de salud sin datos personales:
+
+- `GET /interfaz/health/usuarios`: motor seleccionado y estado del almacenamiento de cuentas.
+- `GET /interfaz/health/db`: conserva la comprobación MongoDB y añade `mysql`/`usuarios_store` cuando corresponde.
+
+El frontend sigue usando `VITE_API_URL` para FastAPI; no requiere una URL MySQL ni cambios de diseño. Sus comandos permanecen en la **terminal del FRONTEND**, carpeta `frontend`: `npm.cmd ci` y `npm.cmd run dev`.
+
+## Pruebas aisladas
+
+Las pruebas de backend SQL usan `MYSQL_TEST_ENV` con configuración privada **local**, host loopback y base de control con prefijo `gamefinder_test_`. Cada prueba crea su propia base, reproduce las cinco tablas aportadas por el usuario, prepara su ampliación y elimina exclusivamente esa base al terminar. Sin el archivo local las pruebas SQL se omiten; no sustituirlo por credenciales Railway.
+
+```powershell
+$env:MYSQL_TEST_ENV = "C:\ruta-privada\.env.mysql-pruebas"
+.\.venv-interfaz\Scripts\python.exe -m pytest pruebas_interfaz -q
+```
+
+Para los recorridos React/HTTP con MySQL real local, en la **terminal del BACKEND**:
+
+```powershell
+$env:MYSQL_HTTP_TEST_ENV = "C:\ruta-privada\.env.mysql-pruebas"
+.\.venv-interfaz\Scripts\python.exe -m scripts.probar_integracion
+```
+
+El ejecutor inicia FastAPI en loopback 8017, crea una base SQL única, utiliza catálogo sintético y limpia esa base al terminar. Se rechazan conexiones SQL remotas y URLs de producción. Sin `MYSQL_HTTP_TEST_ENV` conserva el modo de pruebas MongoDB anterior. La fuente de precios y las tasas se aíslan con datos sintéticos explícitos. Estas pruebas ejecutan React/HTTP real, pero usan jsdom; no son pruebas visuales de navegador ni consultas a precios comerciales reales.
+
+Se verificaron registro, credenciales, cuenta compartida entre APIs, persistencia de preferencias y deseados, recomendaciones, medias estrellas, promedios, permisos ajenos, auditoría, expiración, desactivación, cascadas, rollback de perfil inválido y fallos SQL sin fallback ni filtración de secretos. El catálogo MongoDB de estas pruebas es emulado; no se comprobó una conexión simultánea Railway/Atlas desde este entorno.
+
+Resultados de esta integración: **223 pruebas de backend aprobadas y 3 omitidas**, y **13 recorridos React/HTTP aprobados** con cuentas en MySQL 8.4.13 local. Se comprobó además que una cuenta sintética copiada con el migrador puede iniciar sesión conservando ID, hash y relaciones. El contenedor se construyó y cargó ambas APIs, los módulos SQL y el esquema sin incluir `.env.mysql`. Para descargar dependencias durante esa construcción se montó temporalmente la CA del entorno mediante un secreto de BuildKit; el Dockerfile publicado no incorpora esa CA ni desactiva TLS. No son verificaciones de despliegue ni de cuentas reales de producción.
+
+## Cambio de producción pendiente
+
+1. Respaldar y verificar restauración de MongoDB y MySQL. No confiar en que existan respaldos automáticos: el servicio Railway revisado no tenía horarios configurados.
+2. Auditar el origen y el destino mediante [el migrador](MIGRACION_MYSQL.md), comprobar límites de longitud/decimales/fechas y resolver referencias o nombres equivalentes sin eliminar datos.
+3. Detener temporalmente las escrituras de cuentas. Copiar los datos con `--aplicar` solamente si el destino sigue vacío y preparado; no crear cuentas de demostración antes de esta copia.
+4. Comprobar conteos, IDs, hashes y relaciones. Probar acceso de una cuenta migrada en un entorno controlado antes de habilitar tráfico público.
+5. Configurar los secretos SQL y `USERS_STORE=mysql` en el backend público y desplegar en una ventana revisada. Vercel sigue apuntando al mismo FastAPI.
+6. Verificar salud de ambos motores y recorridos de la aplicación. Conservar el origen MongoDB para revisión; no borrar colecciones.
+
+No existe una transacción distribuida entre MySQL y MongoDB. Una operación de catálogo y su registro SQL de auditoría se confirman por separado; un fallo de auditoría se comunica, pero no revierte la escritura MongoDB ya realizada. La eliminación física original de un juego también requiere ambos motores y no es atómica entre ellos. La interfaz conserva la desactivación reversible habitual. No hay sincronización continua: volver a MongoDB después de aceptar nuevas escrituras SQL exige reconciliación de esas escrituras, no solo cambiar `USERS_STORE`.
