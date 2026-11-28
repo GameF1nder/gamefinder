@@ -47,7 +47,7 @@ export default function GameDetail({ id, back }: { id: string; back: () => void 
   if (error || !game) return <main id="main" className="mx-auto max-w-3xl px-4 py-8"><ErrorState message={error || 'Juego no encontrado'} retry={() => setReload(n => n + 1)} /><button onClick={back} className="text-blue-400">Volver al catálogo</button></main>;
   return <main id="main">
     <section className="cinematic-hero relative overflow-hidden border-b border-blue-500/20 bg-[#111827] text-white" aria-label="Presentación del videojuego">
-      <Img src={game.backgroundUrl || coverOf(game)} fallback={coverOf(game)} alt="" className="detail-hero-image pointer-events-none absolute inset-0 size-full object-scale-down" />
+      {game.backgroundUrl && <Img src={game.backgroundUrl} fallback="/cover-placeholder.svg" alt="" className="detail-hero-image pointer-events-none absolute inset-0 size-full object-cover" />}
       <div className="detail-hero-overlay pointer-events-none absolute inset-0" />
       <div className="relative mx-auto grid max-w-[1500px] gap-5 px-4 py-5 text-center sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:text-left lg:px-8">
         <Img src={coverOf(game)} fallback="/cover-placeholder.svg" alt={`Portada de ${game.title}`} className="mx-auto aspect-[2/3] w-32 rounded-lg border border-white/15 bg-[#111827] object-scale-down shadow-xl sm:w-full" />

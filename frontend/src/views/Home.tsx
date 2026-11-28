@@ -26,7 +26,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
   return (
     <>
       <section className="cinematic-hero relative overflow-hidden border-b border-blue-500/30 text-white">
-        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-scale-down object-center" />
+        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-cover object-center" />
         <div className="home-hero-overlay absolute inset-0" />
         <div className="relative mx-auto flex min-h-[540px] max-w-[1500px] items-center justify-center px-5 pb-24 pt-10 text-center sm:min-h-[460px] sm:justify-start sm:px-8 sm:pb-20 sm:text-left lg:px-20">
           <div className="max-w-xl">

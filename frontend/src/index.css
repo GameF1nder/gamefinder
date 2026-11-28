@@ -122,7 +122,7 @@ button {
 }
 
 .detail-hero-overlay {
-  background: linear-gradient(90deg, rgba(17, 24, 39, 0.96) 0%, rgba(17, 24, 39, 0.85) 35%, rgba(17, 24, 39, 0.28) 72%, rgba(17, 24, 39, 0.12) 100%);
+  background: linear-gradient(90deg, rgba(5, 11, 24, 0.97) 0%, rgba(5, 11, 24, 0.85) 28%, rgba(5, 11, 24, 0.42) 58%, rgba(5, 11, 24, 0.35) 100%);
 }
 
 [data-theme='light'] .cinematic-hero .text-slate-300 {
