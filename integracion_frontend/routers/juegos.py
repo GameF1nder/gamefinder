@@ -1,6 +1,5 @@
 """Rutas originales conservadas y catálogo ampliado con filtros del servidor."""
 from typing import Literal
-from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from integracion_frontend.database import get_db
 from integracion_frontend.security import get_admin, get_current_user
@@ -13,25 +12,6 @@ from integracion_frontend.limiter import limiter
 from app.personas import personas
 
 router = APIRouter(prefix='/juegos', tags=['Juegos'])
-
-@router.get('/{id_juego}/precios-reales')
-@limiter.limit('20/minute')
-async def precios_reales(
-    request: Request,
-    id_juego: str,
-    proveedor_id: str | None = Query(None, pattern=r'^\d{1,12}$'),
-    db=Depends(get_db),
-):
-    from integracion_frontend.services.precios_reales import consultar_precios
-    juego = await db.juegos.find_one(
-        {'_id': validar_id(id_juego), 'activo': {'$ne': False}},
-        {'titulo': 1, 'plataformas': 1},
-    )
-    if not juego:
-        raise HTTPException(404, 'Juego no encontrado')
-    if 'PC' not in juego.get('plataformas', []):
-        raise HTTPException(422, 'Esta fuente proporciona precios para PC.')
-    return await run_in_threadpool(consultar_precios, juego['titulo'], proveedor_id)
 
 @router.get('/catalogo')
 async def pagina_catalogo(q: str = Query('', max_length=150), genero: list[str] | None = Query(None), plataforma: list[str] | None = Query(None), precio_min: float | None = Query(None, ge=0, allow_inf_nan=False), precio_max: float | None = Query(None, ge=0, allow_inf_nan=False), orden: Literal['titulo', 'titulo_desc', 'precio', 'precio_desc', 'fecha'] = 'titulo', skip: int = Query(0, ge=0, le=1000000), limit: int = Query(24, ge=1, le=100), db=Depends(get_db)):

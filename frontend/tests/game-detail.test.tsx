@@ -9,7 +9,7 @@ import { ApiError } from '../src/services/http';
 vi.mock('../src/api', async importOriginal => ({ ...await importOriginal<typeof import('../src/api')>(), obtenerJuego: vi.fn(), obtenerCatalogo: vi.fn() }));
 vi.mock('../src/services/reviews', async importOriginal => ({ ...await importOriginal<typeof import('../src/services/reviews')>(), getReviews: vi.fn(async () => []) }));
 
-const game = mapearJuego({ _id: 'juego', titulo: 'Juego sintético de ficha', descripcion: 'Descripción completa procedente de la API de prueba.', descripcionCorta: 'Resumen breve de la API de prueba.', desarrollador: 'Desarrollador de prueba', fechaLanzamiento: '2025-02-01', imagenPortada: 'https://example.com/portada.jpg', imagenFondo: 'https://example.com/fondo.jpg', generos: ['RPG'], plataformas: ['PC', 'PS5'], promedioCalificaciones: 4.5, totalCalificaciones: 12, caracteristicas: ['Exploración de prueba', 'Combates de prueba'], requisitosSistema: { plataforma: 'PC', minimos: { sistemaOperativo: 'SO mínimo de prueba', procesador: 'CPU mínima de prueba', memoria: '8 GB de prueba' }, recomendados: { procesador: 'CPU recomendada de prueba', almacenamiento: 'Espacio recomendado de prueba' } }, precios: [{ tiendaId: 'tienda', precio: 15000, moneda: 'CLP', plataforma: 'PC', urlProducto: 'https://example.com/comprar' }] }, [{ _id: 'tienda', nombre: 'Tienda de prueba' }]);
+const game = mapearJuego({ _id: 'juego', titulo: 'Juego sintético de ficha', descripcion: 'Descripción completa procedente de la API de prueba.', descripcionCorta: 'Resumen breve de la API de prueba.', desarrollador: 'Desarrollador de prueba', fechaLanzamiento: '2025-02-01', imagenPortada: 'https://example.com/portada.jpg', imagenFondo: 'https://example.com/fondo.jpg', generos: ['RPG'], plataformas: ['PC', 'PS5'], promedioCalificaciones: 4.5, totalCalificaciones: 12, caracteristicas: ['Exploración de prueba', 'Combates de prueba'], requisitosSistema: { plataforma: 'PC', minimos: { sistemaOperativo: 'SO mínimo de prueba', procesador: 'CPU mínima de prueba', memoria: '8 GB de prueba' }, recomendados: { procesador: 'CPU recomendada de prueba', almacenamiento: 'Espacio recomendado de prueba' } }, precios: [{ tiendaId: 'tienda', precio: 15000, moneda: 'CLP', plataforma: 'PC', urlProducto: 'https://example.com/comprar' }] }, [{ _id: 'tienda', nombre: 'Tienda de prueba', url_base: 'https://example.com/' }]);
 const context: Store = { user: null, wishlist: [], pendingWish: [], openGame: vi.fn(), compareGame: vi.fn(), toggleWish: vi.fn(), clearWish: vi.fn(), notify: vi.fn(), requireLogin: vi.fn(), refreshUser: vi.fn(), setUser: vi.fn(), logout: vi.fn() };
 const element = (id = 'juego', back = vi.fn()) => <StoreContext.Provider value={context}><GameDetail id={id} back={back} /></StoreContext.Provider>;
 beforeEach(() => {
@@ -32,7 +32,7 @@ it('muestra portada, fondo, resumen, características y requisitos reales sin de
   const tabs = within(screen.getByRole('tablist', { name: 'Información del videojuego' }));
   expect(tabs.getAllByRole('tab').map(item => item.textContent)).toEqual(['Información', 'Reseñas']);
   expect(screen.getByRole('complementary', { name: 'Tiendas y precios del videojuego' })).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Ver oferta/ }).getAttribute('href')).toBe('https://example.com/comprar');
+  expect(screen.getByRole('link', { name: /Visitar tienda/ }).getAttribute('href')).toBe('https://example.com/');
   expect(screen.queryByText(/En stock/)).toBeNull();
   expect(screen.queryByText(/33%/)).toBeNull();
 });
@@ -72,7 +72,7 @@ it('no inventa características, requisitos, portadas o precios cuando faltan', 
   expect(screen.queryByText('CPU mínima de prueba')).toBeNull();
   expect(screen.getByText('Precio no disponible')).toBeTruthy();
   expect(screen.getByRole('img', { name: `Portada de ${game.title}` }).getAttribute('src')).toBe('/cover-placeholder.svg');
-  expect(screen.queryByRole('link', { name: /Ver oferta/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Visitar tienda/ })).toBeNull();
 });
 
 it('informa errores y permite volver a consultar la ficha sin mostrar un éxito falso', async () => {

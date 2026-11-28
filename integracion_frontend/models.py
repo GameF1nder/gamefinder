@@ -22,6 +22,8 @@ class PrecioTienda(MongoModel):
     urlProducto: Optional[str] = None
     fechaActualizacion: Optional[datetime] = None
     plataforma: Optional[str] = None
+    simulado: bool = True
+    fuente: str = "simulacion-manual"
 
 
 class PrecioMasBarato(MongoModel):

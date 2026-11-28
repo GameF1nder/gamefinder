@@ -47,8 +47,8 @@ export default function OfferEditor({ game, stores, onSaved }: { game: Game; sto
     <form className={`${panel} mt-5 grid gap-4 sm:grid-cols-2`} onSubmit={event => void submit(event)}>
       <div className="sm:col-span-2">
         <h2 className="font-bold">Precios por plataforma</h2>
-        <p className="mt-2 text-sm text-slate-400">Registra una oferta por tienda, plataforma y moneda. Una misma tienda puede tener precios distintos para PC, PlayStation o Xbox.</p>
-        <p className="mt-2 text-xs text-slate-400">Para completar una oferta antigua, selecciónala y confirma su plataforma en la tienda. Las demás ofertas conservarán sus precios.</p>
+        <p className="mt-2 text-sm text-slate-400">Registra un precio simulado por tienda, plataforma y moneda. Una misma tienda puede tener precios distintos para PC, PlayStation o Xbox.</p>
+        <p className="mt-2 text-xs text-slate-400">Para completar un precio antiguo, selecciónalo e indica su plataforma. Las demás ofertas conservarán sus precios.</p>
       </div>
       {error && <div className="sm:col-span-2"><ErrorState message={error} /></div>}
       <fieldset disabled={busy} className="contents">

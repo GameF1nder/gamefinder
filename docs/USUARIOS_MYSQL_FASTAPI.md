@@ -88,7 +88,7 @@ $env:MYSQL_HTTP_TEST_ENV = "C:\ruta-privada\.env.mysql-pruebas"
 .\.venv-interfaz\Scripts\python.exe -m scripts.probar_integracion
 ```
 
-El ejecutor inicia FastAPI en loopback 8017, crea una base SQL única, utiliza catálogo sintético y limpia esa base al terminar. Se rechazan conexiones SQL remotas y URLs de producción. Sin `MYSQL_HTTP_TEST_ENV` conserva el modo de pruebas MongoDB anterior. La fuente de precios y las tasas se aíslan con datos sintéticos explícitos. Estas pruebas ejecutan React/HTTP real, pero usan jsdom; no son pruebas visuales de navegador ni consultas a precios comerciales reales.
+El ejecutor inicia FastAPI en loopback 8017, crea una base SQL única, utiliza catálogo sintético y limpia esa base al terminar. Se rechazan conexiones SQL remotas y URLs de producción. Sin `MYSQL_HTTP_TEST_ENV` conserva el modo de pruebas MongoDB anterior. Los precios del catálogo son sintéticos y las tasas de cambio se aíslan con datos de prueba explícitos. Estas pruebas ejecutan React/HTTP real, pero usan jsdom; no son pruebas visuales de navegador ni consultas a precios comerciales reales.
 
 Se verificaron registro, credenciales, cuenta compartida entre APIs, persistencia de preferencias y deseados, recomendaciones, medias estrellas, promedios, permisos ajenos, auditoría, expiración, desactivación, cascadas, rollback de perfil inválido y fallos SQL sin fallback ni filtración de secretos. El catálogo MongoDB de estas pruebas es emulado; no se comprobó una conexión simultánea Railway/Atlas desde este entorno.
 

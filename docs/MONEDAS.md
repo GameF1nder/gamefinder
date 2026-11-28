@@ -24,7 +24,7 @@ El navegador actualiza las tasas una vez por hora mientras la página está abie
 
 La preferencia de visualización conserva los precios y monedas guardados en MongoDB. Las notificaciones siguen comprobando bajadas en la moneda original, por lo que un cambio de divisa de visualización no genera una bajada ficticia. Los presupuestos, filtros numéricos en CLP y los formularios de administración mantienen sus unidades de registro explícitas.
 
-Las tarjetas y filtros actuales parten del catálogo guardado en MongoDB. Convertir el importe mostrado conserva esa fuente del precio. La consulta de CheapShark continúa realizándose desde la ficha al seleccionar PC.
+Las tarjetas y filtros actuales parten del catálogo guardado en MongoDB. Convertir el importe mostrado conserva esa fuente del precio. Los importes de videojuegos son simulados y provienen únicamente de MongoDB; la fuente externa de tasas solo convierte monedas.
 
 Publicar esta función requiere desplegar el endpoint nuevo en Render y el frontend en Vercel. El backend necesita acceso de salida a `api.frankfurter.dev`. No requiere credenciales ni variables nuevas. La política CSP del frontend conserva las conexiones al mismo origen mediante `/api`.
 
