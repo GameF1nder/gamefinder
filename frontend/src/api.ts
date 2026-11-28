@@ -1,9 +1,9 @@
-import { safeUrl, type Game, type StoreOffer } from './games';
+import { safeUrl, type Game, type StoreOffer, type GameStore } from './games';
 import { request } from './services/http';
 import { detailText, featuresFromAPI, requirementsFromAPI, type ExtraGameInfoAPI } from './services/gameDetails';
 export interface PrecioAPI { ofertaId?: string; tiendaId?: string; precio?: number; moneda?: string; plataforma?: string | null; urlProducto?: string; fechaActualizacion?: string }
 export interface JuegoAPI extends ExtraGameInfoAPI { _id: string; titulo: string; activo?: boolean; descripcion?: string; imagenPortada?: string; desarrollador?: string; fechaLanzamiento?: string; generos?: string[]; plataformas?: string[]; precios?: PrecioAPI[]; promedioCalificaciones?: number; totalCalificaciones?: number }
-export interface TiendaAPI { _id: string; nombre: string; url_base?: string | null; plataformas?: string[] | null }
+export type TiendaAPI = GameStore;
 export interface Facets { generos: string[]; plataformas: string[] }
 export interface CatalogParams { q?: string; genres?: string[]; platforms?: string[]; min?: string; max?: string; sort?: string; page?: number; priced?: boolean }
 export interface CatalogPage { items: Game[]; total: number; skip: number; limit: number }
@@ -15,7 +15,7 @@ export function mapearJuego(item: JuegoAPI, tiendas: TiendaAPI[]): Game {
   const offers: StoreOffer[] = (Array.isArray(item.precios) ? item.precios : []).filter(p => typeof p.precio === 'number' && Number.isFinite(p.precio) && p.precio >= 0).map(p => ({ id: p.ofertaId, storeId: p.tiendaId || '', name: names.get(p.tiendaId || '') || 'Tienda no identificada', price: p.precio!, currency: p.moneda || 'Sin moneda', platform: p.plataforma || undefined, url: safeUrl(p.urlProducto), updatedAt: p.fechaActualizacion }));
   const clp = offers.filter(p => p.currency === 'CLP').sort((a,b) => a.price - b.price);
   const date = item.fechaLanzamiento && Number.isFinite(Date.parse(item.fechaLanzamiento)) ? item.fechaLanzamiento : undefined;
-  return { id: item._id, title: item.titulo, active: item.activo !== false, description: item.descripcion || 'Sin descripción disponible.', imageUrl: safeUrl(item.imagenPortada), backgroundUrl: safeUrl(item.imagenFondo), summary: detailText(item.descripcionCorta), features: featuresFromAPI(item.caracteristicas), systemRequirements: requirementsFromAPI(item.requisitosSistema), genres: (item.generos || []).filter(g => typeof g === 'string'), platforms: (item.plataformas || []).filter(p => typeof p === 'string'), developer: item.desarrollador || undefined, releaseDate: date, year: date ? new Date(date).getUTCFullYear() : undefined, offers, price: clp[0]?.price ?? null, bestStore: clp[0]?.name, rating: item.promedioCalificaciones || 0, reviews: item.totalCalificaciones || 0 };
+  return { id: item._id, title: item.titulo, active: item.activo !== false, description: item.descripcion || 'Sin descripción disponible.', imageUrl: safeUrl(item.imagenPortada), backgroundUrl: safeUrl(item.imagenFondo), summary: detailText(item.descripcionCorta), features: featuresFromAPI(item.caracteristicas), systemRequirements: requirementsFromAPI(item.requisitosSistema), genres: (item.generos || []).filter(g => typeof g === 'string'), platforms: (item.plataformas || []).filter(p => typeof p === 'string'), developer: item.desarrollador || undefined, releaseDate: date, year: date ? new Date(date).getUTCFullYear() : undefined, offers, stores: tiendas, price: clp[0]?.price ?? null, bestStore: clp[0]?.name, rating: item.promedioCalificaciones || 0, reviews: item.totalCalificaciones || 0 };
 }
 export async function obtenerCatalogo(params: CatalogParams = {}, signal?: AbortSignal): Promise<CatalogPage> {
   const query = new URLSearchParams({ limit: '24', skip: String(((params.page || 1) - 1) * 24), orden: params.sort || 'titulo' });
