@@ -1,73 +1,280 @@
 # GameFinder
 
-Las cuentas de producción ya utilizan MySQL en Railway, con `USERS_STORE=mysql`; el catálogo permanece en MongoDB Atlas. Se copiaron 15 usuarios, 27 deseados y 31 calificaciones mediante un respaldo cifrado y se reabrieron las escrituras. Consulta [estado verificado y seguimiento](docs/ESTADO_PRODUCCION.md), [configuración de ambas APIs](docs/USUARIOS_MYSQL_FASTAPI.md) y [el procedimiento de migración](docs/MIGRACION_MYSQL.md).
+GameFinder permite descubrir videojuegos, buscar por género y plataforma, comparar precios y guardar preferencias personales. La interfaz está en español y permite visualizar importes en CLP, USD y EUR.
 
-GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render**, MongoDB Atlas para catálogo y MySQL en Railway para cuentas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md).
+**Los precios son simulados y están guardados en MongoDB.** No son cotizaciones comerciales ni se actualizan automáticamente desde las tiendas. Las conversiones de moneda utilizan tasas de referencia y se identifican como aproximadas.
 
-La comparación usa exclusivamente precios simulados guardados en MongoDB, separados por tienda y plataforma. No consulta proveedores de precios de videojuegos. Permite visualizar CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [generación y límites de la simulación](docs/PRECIOS_SIMULADOS.md).
+## Aplicación publicada
 
-GameFinder es una plataforma web de búsqueda, comparación de precios y recomendación personalizada de videojuegos. Esta aplicación centraliza en una sola vista la ficha de cada juego y sus precios vigentes en múltiples tiendas digitales asociadas, resolviendo la dispersión de información en el mercado.  
+| Recurso | Dirección |
+|---|---|
+| Frontend | https://gamefinder-evaluacion.vercel.app |
+| Backend FastAPI | https://gamefinder-api-uo0o.onrender.com |
+| Swagger del contrato utilizado por React | https://gamefinder-api-uo0o.onrender.com/interfaz/docs |
+| Salud de MongoDB y MySQL | https://gamefinder-api-uo0o.onrender.com/interfaz/health/db |
+| Repositorio del equipo | https://github.com/GameF1nder/gamefinder |
 
-## Características principales
+El backend se actualizó el **28 de noviembre de 2026** al commit `14d76e5` de `main`. Se verificaron MongoDB y MySQL conectados, lecturas de catálogo/ofertas/reseñas, los tres campos de imágenes, CORS del frontend y el rechazo del perfil sin sesión. La ruta de precios externos ya no está disponible. El registro de esta publicación y la migración anterior están en [estado de producción](docs/ESTADO_PRODUCCION.md).
 
-* **Comparación de precios centralizada:** El sistema muestra los precios vigentes en tiendas como Steam, Epic Games Store, PlayStation Store, Xbox Store y Nintendo eShop. Los precios de estas fuentes externas se actualizan mediante un proceso automatizado al menos una vez al día.
-* **Búsqueda estructurada:** El sistema permite a cualquier usuario buscar juegos por nombre, así como aplicar filtros por género y plataforma.
-* **Motor de recomendaciones:** Genera recomendaciones personalizadas de juegos calculando un puntaje de afinidad. Este cálculo se alimenta del historial de calificaciones del usuario y de sus preferencias explícitas, las cuales incluyen géneros favoritos, plataformas disponibles y rango de precio.
-* **Sistema de comunidad y reseñas:** Los usuarios registrados pueden otorgar una calificación de 1 a 5 estrellas y redactar una reseña. La plataforma concentra estas evaluaciones para mostrar una calificación promedio de cada juego. Los usuarios también pueden editar o eliminar sus propias calificaciones.
-* **Lista de deseados (Wishlist) y notificaciones:** Los usuarios pueden agregar y quitar juegos de una lista de deseados. El sistema notifica de forma automática al usuario cuando existe una baja de precio en alguno de los juegos guardados en esta lista.
-* **Panel de administración:** Incluye herramientas para que un administrador pueda crear, editar, deshabilitar y eliminar juegos del catálogo. Además, permite gestionar las tiendas, actualizar precios manualmente y moderar, ocultar o eliminar reseñas que infrinjan las normas de la comunidad.
+## Funcionalidades disponibles
 
-## Arquitectura y Diseño
+- **Catálogo:** búsqueda combinable con filtros de género, plataforma y presupuesto; orden por título, precio o fecha y paginación cuando corresponde. Los filtros de precio utilizan importes almacenados en CLP.
+- **Ficha del videojuego:** descripción, desarrollador, géneros, plataformas, fecha e información adicional cuando existe. Tarjetas, portadas verticales y fondos utilizan recursos separados.
+- **Comparador:** precios simulados por tienda, plataforma y moneda. Resalta el menor importe comparable y permite visitar las tiendas. El usuario puede visualizar CLP, USD o EUR; si falla la conversión se conserva la moneda original.
+- **Cuentas:** registro, inicio/cierre de sesión, perfil y edición de nombre y preferencias.
+- **Deseados:** agregar, quitar y consultar juegos asociados al usuario, con persistencia después de cerrar sesión.
+- **Reseñas:** publicar, consultar, editar y eliminar la propia; puntuaciones de **0,5 a 5 estrellas**, en pasos de media estrella. Los promedios se calculan con las calificaciones guardadas.
+- **Recomendaciones:** filtros por géneros, plataformas y presupuesto de las preferencias, ordenados por precio. Actualmente no se calcula un puntaje de afinidad aprendido del historial ni se utiliza IA avanzada.
+- **Perfil:** contadores, preferencias, últimas tres reseñas y últimas tres comparaciones, con acceso a las listas completas.
+- **Avisos de precios:** comparan instantáneas de los deseados al abrir la web y periódicamente mientras está visible. Los avisos y el historial de juegos comparados se conservan en este navegador por cuenta; no se sincronizan entre dispositivos ni se envían por correo o push con la página cerrada.
+- **Administración:** creación/edición de juegos, cambio de su estado activo, edición de las tres URLs de imágenes, creación/edición de tiendas y sus plataformas, gestión de ofertas y consulta de registros. El CRUD de tiendas también está disponible por API; el editor visual de tiendas no tiene botón de eliminación.
+- **Interfaz adaptable:** navegación, fichas y formularios para escritorio y pantallas pequeñas. Las comprobaciones visuales realizadas en Chromium no garantizan compatibilidad con todos los dispositivos o navegadores.
 
-* **Rendimiento:** Consultas paginadas y promedios por lote. MongoDB utiliza Motor asíncrono; las transacciones MySQL se ejecutan en el threadpool para no bloquear el event loop de FastAPI. No se verificó una garantía de latencia de producción.
-* **Mantenibilidad:** El código del proyecto se organiza por dominios (enrutadores, modelos y bases de datos) para facilitar su evolución. Se eliminaron dependencias monolíticas centralizadas a favor de un diseño modular.
-* **Persistencia híbrida:** Juegos y ofertas permanecen como documentos MongoDB. Cuentas, preferencias, deseados, reseñas y sesiones se relacionan en MySQL; las referencias de juegos conservan los identificadores MongoDB y se resuelven desde FastAPI.
-* **Compatibilidad:** La interfaz es completamente *responsive*, asegurando un correcto funcionamiento en escritorio, tablet y móvil a través de navegadores modernos como Chrome, Firefox y Edge.
-* **Seguridad:** Las contraseñas se almacenan utilizando un algoritmo de hash con salt (ej. bcrypt) y las comunicaciones viajan cifradas mediante HTTPS.
+## Arquitectura y persistencia
 
-## Tecnologías Utilizadas
+```text
+React + TypeScript + Vite
+          │ solicitudes /api
+          ▼
+FastAPI · main_interfaz:app · contrato /interfaz
+          ├── MongoDB Atlas: juegos, tiendas y precios embebidos
+          └── MySQL: cuentas y relaciones de usuario
+```
 
-* **Backend:** Python, FastAPI, Pydantic v2 (para validación y serialización BSON/ObjectId).
-* **Base de Datos:** MongoDB con Motor para el catálogo; MySQL con PyMySQL para cuentas mediante `USERS_STORE=mysql`.
-* **Infraestructura:** MongoDB Atlas, MySQL en Railway, backend FastAPI en Render y frontend React/Vite en Vercel.
-* **Control de Versiones:** Git y GitHub.
+Es un único backend Python: `main_interfaz.py` conserva la API original y monta el contrato que consume React bajo `/interfaz`. En desarrollo Vite reenvía `/api` a FastAPI. En producción lo hacen las reglas de Vercel, sin depender del proxy local de Vite.
 
-## Estructura del Backend
+| Almacenamiento | Información |
+|---|---|
+| MongoDB Atlas | Juegos, imágenes, plataformas del catálogo, tiendas y ofertas/precios por tienda/plataforma/moneda. |
+| MySQL en Railway | Usuarios, preferencias, géneros y plataformas de preferencias, tablas intermedias, deseados, calificaciones, sesiones y registros. Incluye un marcador técnico de migración. |
+| Navegador | Historial de comparaciones, instantáneas y avisos de precios, moneda y tema. |
 
-El backend ha sido refactorizado, moviendo la lógica de consultas de un archivo global hacia módulos específicos por entidad:
-* `main.py`: Punto de entrada de la aplicación y registro de rutas principales, posicionado en la raíz del proyecto.
-* `app/models.py`: Modelos de datos estructurados para traducción fluida entre objetos de base de datos (BSON) y respuestas web (JSON).
-* `app/routers/juegos.py`: Centraliza las operaciones del catálogo, motor de búsqueda y la gestión de reseñas de la comunidad asociadas al juego.
-* `app/routers/usuarios.py`: Gestiona las cuentas de usuario, el inicio de sesión (Login) y las actualizaciones atómicas para agregar o quitar juegos de la Wishlist.
+Producción utiliza `USERS_STORE=mysql`. FastAPI resuelve las referencias `juego_id` de MySQL contra los identificadores de MongoDB; no existe una clave foránea entre los dos motores ni sincronización automática de las copias antiguas de cuentas. El modo `mongo` se conserva para compatibilidad y pruebas.
 
-## Instalación y Ejecución Local
+## Tecnologías
 
-1. Clonar el repositorio:
-   ```bash
-   git clone https://github.com/GameF1nder/gamefinder.git
-   cd gamefinder
+| Capa | Tecnologías |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4. |
+| Backend | Python 3.12, FastAPI, Pydantic 2, JWT y bcrypt. |
+| Acceso a datos | Motor/PyMongo para MongoDB; PyMySQL para MySQL, con operaciones síncronas ejecutadas en el threadpool. |
+| Verificación | pytest, HTTPX, Vitest y Testing Library; pruebas aisladas y recorridos React/HTTP. |
+| Alojamiento | Vercel, Render, MongoDB Atlas y Railway. |
 
-   ```
+Las versiones exactas están en [package-lock.json](frontend/package-lock.json), [dependencias del backend](requirements-interfaz.lock.txt) y [dependencias de pruebas](requirements-pruebas-interfaz.lock.txt).
 
+## Estructura del proyecto
 
-## Frontend integrado en una rama de trabajo
+```text
+frontend/                  React, componentes, vistas y servicios HTTP
+main_interfaz.py            Entrada que usa la aplicación publicada
+main.py, app/               API original y repositorios de cuentas
+integracion_frontend/       Contrato /interfaz, validación y lógica de negocio
+app/personas/              Selección del almacenamiento de cuentas y acceso SQL/MongoDB
+mysql/                     Esquemas, conexión TLS y herramientas de migración/respaldo
+pruebas_interfaz/           Pruebas del backend y servidor aislado para integración
+scripts/                   Diagnósticos y ejecutores de pruebas/migración
+Dockerfile, render.yaml    Contenedor y plantilla de configuración de Render
+frontend/vercel.json        Compilación, proxy /api y rutas SPA de producción
+docs/                      Guías técnicas y registros de verificaciones
+```
 
-La rama `funcionalidad/integracion-frontend` añade el frontend existente de GameFinder en `frontend/`, conservando su diseño, componentes y recursos. El backend del equipo permanece en la raíz. La integración inicial conservó sus archivos; la revisión posterior corrige sus permisos sin sustituir su arquitectura ni modificar `requirements.txt`.
+## Requisitos para ejecutar localmente
 
-Para conectar todas las funciones del frontend se incorpora una entrada opcional `main_interfaz:app`, con el contrato compatible en `/interfaz` y el mismo cliente MongoDB del equipo. Consulta [instalación, origen y verificaciones](docs/INTEGRACION_FRONTEND.md). No se despliega ni se modifica Atlas al incorporar estos archivos.
+- Python **3.12** y Node.js **24 LTS**, con npm.
+- MongoDB accesible y MySQL con el esquema de cuentas preparado; preferir bases de desarrollo para las pruebas manuales.
+- Configuración privada de ambos motores, certificado CA/identidad TLS cuando corresponda y clave JWT.
 
+El arranque no crea ni migra automáticamente las tablas SQL ni importa datos de ejemplo. Para una base nueva, seguir [la preparación y migración documentadas](docs/MIGRACION_MYSQL.md). La migración del entorno publicado ya se completó; no repetir la importación sobre ese destino.
 
-## Permisos del backend: paso 1
+### Instalación inicial del repositorio
 
-Las rutas originales ahora verifican titularidad de cuentas/reseñas y reservan las escrituras de catálogo, ofertas y tiendas a administradores. Ambas APIs utilizan sesiones revocables: cerrar sesión impide reutilizar el token en cualquiera de ellas. Los tokens antiguos sin `jti` requieren iniciar sesión nuevamente.
+Solo para una instalación nueva, en una terminal de VS Code:
 
-Consulta [política, compatibilidad, pruebas y límites](docs/SEGURIDAD_BACKEND.md). Esta etapa añade 45 pruebas aisladas y no modifica Atlas ni publica la aplicación. La verificación posterior con una base Atlas separada de pruebas está documentada en el paso 2. La descripción inicial del proyecto expresa sus objetivos; el alcance realmente implementado y verificado se detalla en [la documentación de integración](docs/INTEGRACION_FRONTEND.md).
+```powershell
+git clone https://github.com/GameF1nder/gamefinder.git
+cd gamefinder
+code .
+```
 
+Si el proyecto ya está abierto, usar sus carpetas existentes. El **backend está en la raíz**, no en una carpeta llamada `backend`.
 
-## Verificación de MongoDB y Atlas: paso 2
+### Terminal del BACKEND · raíz del repositorio · Windows/PowerShell
 
-Se añadieron un diagnóstico sin escrituras y un ejecutor de pruebas con una base vacía exclusiva, configurada mediante `.env.pruebas`. La suite se verificó con MongoDB 8.0.4 real local: 154 pruebas de backend y 10 recorridos HTTP aprobados. El usuario de Atlas `gamefinder_pruebas_user` ya está creado con `readWrite` solo sobre `gamefinder_pruebas`. El paso 2 automatizado quedó completado desde Windows: 154 pruebas de backend y diez recorridos del frontend aprobados contra Atlas, en dos ejecuciones, con limpieza terminada. Se utilizaron datos sintéticos en `gamefinder_pruebas`; no se modificaron los datos de la base actual. Consulta [preparación de Atlas y comandos para VS Code](docs/PRUEBAS_MONGODB_ATLAS.md). El estado posterior de publicación se documenta a continuación.
+```powershell
+py -3.12 -m venv .venv-interfaz
+.\.venv-interfaz\Scripts\python.exe -m pip install -r requirements-interfaz.lock.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path .env.mysql)) { Copy-Item mysql/entorno.example .env.mysql }
+```
 
-## Backend público en Render
+Completar los archivos privados según la siguiente sección. Las copias condicionales conservan cualquier configuración que ya exista. Generar una clave JWT local y guardarla únicamente en el backend:
 
-Desde el 26 de noviembre de 2026, la API está disponible en https://gamefinder-api-uo0o.onrender.com, con [Swagger del contrato del frontend](https://gamefinder-api-uo0o.onrender.com/interfaz/docs). Se verificaron su estado `live`, la conexión con Atlas, la lectura del catálogo y la respuesta 401 del perfil sin sesión. No se modificaron documentos de la base actual. La conexión del frontend en Vercel y sus sesiones públicas siguen pendientes; consulta el [registro del despliegue y los pasos restantes](docs/DESPLIEGUE_RENDER_VERCEL.md).
+```powershell
+.\.venv-interfaz\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Con las conexiones y el esquema preparados, arrancar en esa misma terminal:
+
+```powershell
+.\.venv-interfaz\Scripts\python.exe -m uvicorn main_interfaz:app --reload --port 8000
+```
+
+- API local: http://127.0.0.1:8000
+- Swagger para React: http://127.0.0.1:8000/interfaz/docs
+- Swagger de las rutas originales: http://127.0.0.1:8000/docs
+
+### Terminal del FRONTEND · carpeta `frontend` · Windows/PowerShell
+
+Abrir otra terminal desde la raíz:
+
+```powershell
+cd frontend
+npm.cmd ci
+```
+
+En `frontend/.env.local`, definir únicamente la configuración del cliente y del proxy de desarrollo:
+
+```dotenv
+VITE_API_URL=/api
+API_PROXY_TARGET=http://127.0.0.1:8000/interfaz
+```
+
+Arrancar en la terminal del frontend:
+
+```powershell
+npm.cmd run dev
+```
+
+Abrir http://localhost:5173. Se usa `npm.cmd` para evitar el bloqueo de `npm.ps1` en PowerShell. Para detener cada proceso, usar `Ctrl+C` en su terminal.
+
+En Linux/macOS, crear el entorno con `python3.12 -m venv .venv-interfaz`, utilizar `.venv-interfaz/bin/python` en lugar de la ruta `Scripts` y ejecutar `npm` en lugar de `npm.cmd`. Se mantiene la misma separación de carpetas y archivos de configuración.
+
+## Variables de entorno
+
+### Backend · `.env` o secretos del proveedor
+
+| Variable | Uso |
+|---|---|
+| `MONGODB_URI` | Conexión privada al catálogo. También se admite `MONGO_URL`; si ambas existen, `MONGO_URL` tiene prioridad. |
+| `MONGO_DB_NAME` | Base MongoDB; el catálogo publicado usa `GameFinder`. |
+| `JWT_SECRET_KEY` | Clave privada de al menos 32 caracteres. |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Duración configurada del token; el ejemplo utiliza 60 minutos. |
+| `USERS_STORE` | `mysql` para las cuentas del entorno actual. |
+| `MIGRATION_READ_ONLY` | `false` en operación normal; `true` pausa escrituras HTTP durante un procedimiento controlado. |
+| `ENVIRONMENT` | `development` localmente; `production` al publicar. |
+| `COOKIE_SECURE` | `false` solo en HTTP local; `true` en producción HTTPS. |
+| `COOKIE_SAMESITE` | Según la topología del frontend/API. `none` requiere `COOKIE_SECURE=true`. |
+| `CORS_ORIGINS` | Orígenes concretos separados por coma; incluir los usados por el frontend. No usar `*` con sesiones. |
+
+### MySQL · `.env.mysql` o secretos del proveedor
+
+| Variable | Uso |
+|---|---|
+| `MYSQL_PUBLIC_URL` | URL de conexión externa cuando MySQL está en Railway. |
+| `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | Alternativa a la URL; usar los datos privados del entorno correspondiente. |
+| `MYSQL_TLS` | `required` para conexiones remotas. |
+| `MYSQL_SSL_CA` | Ruta a la CA de confianza, montada como archivo secreto en producción cuando sea necesaria. |
+| `MYSQL_TLS_SERVER_NAME` | Identidad comprobada del certificado cuando la conexión usa un proxy TCP con CA privada. No asumir que coincide con el hostname público. |
+
+El entorno del proceso tiene prioridad sobre `.env.mysql`. Ver [configuración SQL y TLS](docs/USUARIOS_MYSQL_FASTAPI.md). Los ejemplos están en [.env.example](.env.example), [.env.production.example](.env.production.example) y [mysql/entorno.example](mysql/entorno.example).
+
+### Frontend
+
+`VITE_API_URL` es pública y llega al navegador. `API_PROXY_TARGET` solo configura el servidor Vite de desarrollo. No colocar conexiones MongoDB/MySQL, claves JWT ni credenciales en React o en variables `VITE_*`.
+
+## API principal
+
+Las siguientes rutas son relativas al contrato **`/interfaz`**. Las operaciones privadas aceptan sesión por cookie HttpOnly o Bearer. Registro e inicio de sesión son públicos; el registro no concede permisos administrativos.
+
+| Recurso | Operaciones |
+|---|---|
+| Catálogo | `GET /juegos/catalogo`, `GET /juegos/filtros`, `GET /juegos/{id}`. |
+| Juegos | `POST /juegos/`, `PUT /juegos/{id}`, `DELETE /juegos/{id}` para administradores. En este contrato, DELETE desactiva el juego. |
+| Tiendas | `GET /tiendas/`, `GET /tiendas/{id}`; `POST /tiendas/`, `PUT /tiendas/{id}` y `DELETE /tiendas/{id}` administrativos. No se elimina una tienda con ofertas asociadas. |
+| Ofertas | `GET /juegos/{id}/ofertas`; `POST /juegos/{id}/ofertas`, `PUT` y `DELETE /juegos/{id}/ofertas/{oferta_id}` administrativos. |
+| Sesión y perfil | `POST /usuarios/`, `POST /usuarios/login`, `POST /usuarios/logout`, `GET /usuarios/me`, `PUT /usuarios/{id}`. |
+| Deseados | `GET /usuarios/{id}/deseados`; `PUT` y `DELETE /usuarios/{id}/deseados/{juego_id}` para su titular. |
+| Calificaciones | `POST /calificaciones/`, `GET /calificaciones/juego/{id}`, `GET /calificaciones/mia/{id}`, `PUT` y `DELETE /calificaciones/{id}` para su autor. |
+| Recomendaciones | `GET /usuarios/{id}/recomendaciones` para su titular. |
+| Perfil y avisos | `GET /usuarios/me/calificaciones`, `/usuarios/me/resumen-calificaciones` y `/usuarios/me/precios-deseados`. |
+| Monedas | `GET /monedas/tasas`: tasas de referencia, no precios de videojuegos. |
+| Administración | `GET /admin/juegos`, `/admin/juegos/{id}` y `/admin/registros`. |
+| Salud | `GET /health/db`, `/health/usuarios` y `/health/mysql-preparacion`. |
+
+Ejemplo de lectura pública: [catálogo paginado](https://gamefinder-api-uo0o.onrender.com/interfaz/juegos/catalogo?limit=24). Consultar [Swagger](https://gamefinder-api-uo0o.onrender.com/interfaz/docs) para cuerpos, parámetros, permisos y respuestas. Los routers originales se conservan para compatibilidad y pueden tener contratos diferentes.
+
+Errores habituales: `401` sin sesión válida, `403` sin permisos u origen autorizado, `404` recurso inexistente, `409` conflicto/integridad, `422` entrada inválida, `429` límite de solicitudes y `503` almacenamiento no disponible o pausa de escrituras.
+
+## Seguridad
+
+Las contraseñas se procesan con bcrypt en el servidor. Las sesiones JWT se validan, vencen y se pueden revocar al cerrar sesión. Las cookies de sesión son HttpOnly y Secure en producción; el backend comprueba titularidad y roles. MySQL utiliza consultas parametrizadas y TLS para conexiones remotas.
+
+El nombre y correo del titular se envían al navegador cuando son necesarios para mostrar su cuenta; no se afirma que los datos recibidos legítimamente sean invisibles en las herramientas de desarrollo. No versionar `.env`, `.env.mysql`, certificados privados ni respaldos de cuentas. Ver [seguridad y permisos](docs/SEGURIDAD_BACKEND.md).
+
+## Pruebas y compilación
+
+### Terminal del BACKEND · raíz
+
+```powershell
+.\.venv-interfaz\Scripts\python.exe -m pip install -r requirements-pruebas-interfaz.lock.txt
+.\.venv-interfaz\Scripts\python.exe -m pytest pruebas_interfaz -q
+.\.venv-interfaz\Scripts\python.exe -m scripts.probar_integracion
+```
+
+Por defecto se utilizan datos sintéticos y MongoDB emulado. Las pruebas que requieren MySQL real local se omiten si falta su configuración; no representan verificaciones contra la base publicada. El ejecutor de integración levanta FastAPI en el puerto 8017 y ejecuta React/HTTP con Vitest; no abre un navegador ni necesita el Vite de desarrollo.
+
+Para MySQL real local o Atlas de pruebas, utilizar las variables y bases exclusivas documentadas en [pruebas SQL](docs/USUARIOS_MYSQL_FASTAPI.md) y [verificación MongoDB/Atlas](docs/PRUEBAS_MONGODB_ATLAS.md). No usar credenciales de producción en esos ejecutores.
+
+### Terminal del FRONTEND · `frontend`
+
+```powershell
+npm.cmd test
+npm.cmd run build
+```
+
+`build` valida TypeScript y genera `frontend/dist`. Los resultados históricos y sus condiciones están en las guías técnicas; las cantidades de pruebas dependen de la versión y de las bases habilitadas. Una compilación correcta no sustituye verificar autenticación, permisos, persistencia y uso real de la interfaz.
+
+## Publicación
+
+### Backend · Render
+
+El servicio existente usa el [Dockerfile](Dockerfile) de la raíz, `main_interfaz:app`, el puerto proporcionado mediante `PORT` y `/interfaz/health/db` como comprobación de salud. Sus despliegues automáticos están desactivados: fusionar una PR no publica por sí solo el backend.
+
+Para publicar una versión: revisar `main`, desplegar ese commit en Render conservando sus secretos y archivo CA, esperar el estado `live` y comprobar salud de ambos motores, Swagger, CORS y endpoints relevantes. Las tablas SQL se preparan mediante un procedimiento explícito; no se ejecutan migraciones automáticas al arrancar.
+
+[render.yaml](render.yaml) es una plantilla inicial, no una exportación completa de los secretos y variables del servicio activo. Una instalación nueva debe configurar también MySQL, `USERS_STORE=mysql` y las opciones de sesión que correspondan. Ver [guía de despliegue](docs/DESPLIEGUE_RENDER_VERCEL.md).
+
+### Frontend · Vercel
+
+Configurar la raíz del proyecto como `frontend`, compilación `npm run build` y salida `dist`. [vercel.json](frontend/vercel.json) configura la aplicación SPA y el proxy `/api` hacia la URL pública de FastAPI. La configuración actual utiliza `VITE_API_URL=/api` y solicitudes al mismo origen.
+
+Si cambia el backend o el dominio del frontend, actualizar las reglas de proxy y los orígenes autorizados. No configurar `API_PROXY_TARGET` como sustituto de las reglas de producción: el proxy de Vite solo se ejecuta en desarrollo.
+
+## Límites y próximos pasos
+
+- Mantener coherentes las plataformas de juegos, tiendas y ofertas. Registrar una tienda no prueba que venda todos los títulos ni que los precios simulados estén disponibles comercialmente.
+- Las imágenes dependen de un CDN externo y mantienen un recurso de reemplazo cuando falla la carga.
+- Historial de comparaciones y avisos locales no se comparten entre dispositivos.
+- No hay flujo de compra/pago dentro de GameFinder ni recuperación de contraseña por correo implementada.
+- Ampliar las pruebas en dispositivos físicos y navegadores; no se verificó una garantía de rendimiento bajo carga de producción.
+- Mantener respaldos periódicos de MySQL y MongoDB, con pruebas de recuperación. Los datos originales de la migración no constituyen un respaldo actualizado del MySQL activo.
+- Para la entrega académica, ensayar CRUD en ambos motores con datos propios de demostración y evidencias antes/después; mantener el informe, diagramas y API documentada alineados con la versión mostrada.
+
+## Documentación técnica
+
+| Tema | Guía |
+|---|---|
+| Estado público y migración previa | [Estado de producción](docs/ESTADO_PRODUCCION.md) |
+| Cuentas MySQL y configuración TLS | [FastAPI + MySQL](docs/USUARIOS_MYSQL_FASTAPI.md) |
+| Preparación y copia controlada de datos | [Migración MySQL](docs/MIGRACION_MYSQL.md) |
+| Respaldo de cuentas | [Respaldo y recuperación](docs/RESPALDO_CUENTAS.md) |
+| Precios simulados | [Modelo y generación](docs/PRECIOS_SIMULADOS.md) |
+| Monedas | [Conversión de referencia](docs/MONEDAS.md) |
+| Imágenes | [Recursos y composición](docs/IMAGENES_CATALOGO.md) |
+| Seguridad | [Autenticación y permisos](docs/SEGURIDAD_BACKEND.md) |
+| Pruebas de MongoDB/Atlas | [Preparación y ejecución](docs/PRUEBAS_MONGODB_ATLAS.md) |
+| Publicación | [Render y Vercel](docs/DESPLIEGUE_RENDER_VERCEL.md) |
+| Procedencia e integración inicial | [Historial de integración](docs/INTEGRACION_FRONTEND.md) |
+
+Los documentos de integración y migración conservan registros de etapas anteriores. Para el funcionamiento vigente, tomar como referencia este README y la actualización más reciente del estado de producción.
