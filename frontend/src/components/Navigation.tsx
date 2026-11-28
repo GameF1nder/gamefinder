@@ -7,10 +7,10 @@ export function Header({ view, section, query, setQuery, onSearch, go, loggedIn,
   const nav = [['home', 'Inicio', 'home'], ['results', 'Catálogo', 'grid']] as const;
   return (
     <header className="sticky top-0 z-50 border-b border-blue-500/20 bg-header/95 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 px-4 py-3 md:h-16 md:flex-nowrap md:gap-4 md:py-0 lg:px-8">
-        <button onClick={() => go('home')} className="flex shrink-0 items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-white shadow-[0_0_22px_rgba(37,99,235,.45)]"><Icon name="gamepad" /></span>
-          <span className="text-lg font-extrabold">Game<span className="text-blue-400">Finder</span></span>
+      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-1 px-3 py-3 sm:gap-2 sm:px-4 md:h-16 md:flex-nowrap md:gap-4 md:py-0 lg:px-8">
+        <button onClick={() => go('home')} className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2">
+          <span className="grid size-7 place-items-center rounded-xl sm:size-9 bg-blue-600 text-white shadow-[0_0_22px_rgba(37,99,235,.45)]"><Icon name="gamepad" /></span>
+          <span className="text-sm font-extrabold sm:text-lg">Game<span className="text-blue-400">Finder</span></span>
         </button>
         <div className="header-search order-3 mx-auto mt-1 flex w-full items-center rounded-xl border border-blue-500/35 bg-field px-3 md:order-none md:mt-0 md:max-w-2xl md:flex-1">
           <Icon name="search" className="size-4 text-blue-300" />
@@ -48,7 +48,7 @@ export function MobileNav({ view, section, go, wishCount }: { view: View; sectio
         ['wish', 'Deseados', 'heart', () => go('profile', 'Lista de deseados'), onWish],
         ['profile', 'Perfil', 'user', () => go('profile', 'Mi perfil'), view === 'profile' && !onWish],
       ] as const).map(([key, label, icon, action, active]) => (
-        <button key={key} onClick={action} className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[9px] font-semibold ${active ? 'bg-blue-600/15 text-blue-400' : 'text-slate-400'}`}>
+        <button key={key} onClick={action} className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-semibold ${active ? 'bg-blue-600/15 text-blue-400' : 'text-slate-400'}`}>
           <Icon name={icon} className="size-5" filled={key === 'wish' && wishCount > 0} />
           {label}
           {key === 'wish' && wishCount > 0 && <span className="absolute right-[22%] top-1 grid min-w-4 place-items-center rounded-full bg-blue-600 px-1 text-[8px] text-white">{wishCount}</span>}

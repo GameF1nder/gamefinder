@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCatalog, useStore } from '../context/Store';
 import { Img, Icon, type IconName } from '../components/common';
 import { GameCard, WishButton } from '../components/GameCard';
-import { heroOf, coverOf, posterOf } from '../games';
+import { heroOf, cardOf, coverOf, posterOf } from '../games';
 export default function Home({ openResults, openOffers }: { openResults: () => void; openOffers: () => void }) {
   const { formatPrice } = useCurrency();
   const games = useCatalog();
@@ -26,7 +26,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
   return (
     <>
       <section className="cinematic-hero relative overflow-hidden border-b border-blue-500/30 text-white">
-        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-contain object-center" />
+        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-scale-down object-center" />
         <div className="home-hero-overlay absolute inset-0" />
         <div className="relative mx-auto flex min-h-[540px] max-w-[1500px] items-center justify-center px-5 pb-24 pt-10 text-center sm:min-h-[460px] sm:justify-start sm:px-8 sm:pb-20 sm:text-left lg:px-20">
           <div className="max-w-xl">
@@ -80,7 +80,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
               <p className="mt-3 text-xs leading-5 text-blue-100">Guarda tus favoritos y revisa sus mejores precios desde un solo lugar. Consulta los precios registrados antes de comprar.</p>
               <button onClick={() => openGame((featuredOffers[0] ?? featured).id)} className="mx-auto mt-6 flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-blue-700 transition hover:bg-blue-50 sm:mx-0">{featuredOffers.length ? 'Explorar una oferta' : 'Ver videojuego'} <Icon name="arrow" className="size-4" /></button>
             </div>
-            <Img src={posterOf(featuredOffers[0] ?? featured)} fallback={coverOf(featuredOffers[0] ?? featured)} alt="" className="absolute bottom-6 right-4 hidden h-36 w-24 xl:block rounded-2xl border-4 border-white/20 object-contain shadow-2xl" />
+            <Img src={posterOf(featuredOffers[0] ?? featured)} fallback={coverOf(featuredOffers[0] ?? featured)} alt="" className="absolute bottom-6 right-4 hidden h-36 w-24 xl:block rounded-2xl border-4 border-white/20 object-scale-down shadow-2xl" />
           </div>
           <div className="rounded-2xl border border-blue-500/20 bg-panel p-5 sm:p-6">
             <div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-400">Ahora mismo</p><h2 className="mt-1 text-lg font-black">Juegos del catálogo</h2></div><span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[9px] font-bold text-emerald-400">Catálogo</span></div>
@@ -88,7 +88,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
               {trending.map((game, index) => (
                 <button key={game.id} onClick={() => openGame(game.id)} className="group flex w-full items-center gap-3 py-3 text-left">
                   <span className="w-5 text-center text-xs font-black text-slate-500">{String(index + 1).padStart(2, '0')}</span>
-                  <Img src={game.backgroundUrl || coverOf(game)} fallback={coverOf(game)} alt="" className="aspect-[460/215] w-20 rounded-md bg-black object-contain object-center" />
+                  <Img src={cardOf(game)} fallback={coverOf(game)} alt="" className="aspect-[460/215] w-20 rounded-md bg-black object-scale-down object-center" />
                   <span className="min-w-0 flex-1"><b className="block truncate text-xs group-hover:text-blue-400">{game.title}</b><span className="text-[9px] text-slate-500">{game.reviews.toLocaleString('es-CL')} calificaciones</span></span>
                   <b className="text-xs">{formatPrice(game.price)}</b>
                 </button>

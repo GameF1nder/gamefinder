@@ -11,8 +11,8 @@ export default function ReviewCard({ review, compact = false }: { review: Review
   return (
     <article className="flex min-w-0 flex-col rounded-xl border border-blue-500/25 bg-field p-4">
       <div className="flex items-center gap-3">
-        <Img src={safeUrl(review.juego?.imagenPortada) || '/cover-placeholder.svg'} fallback="/cover-placeholder.svg" alt="" className="h-12 w-16 shrink-0 rounded-md object-contain" />
-        <h3 className="min-w-0 text-sm font-bold"><button disabled={!available} onClick={() => openGame(review.juegoId)} className="text-left hover:text-blue-400 disabled:text-slate-400">{title}</button></h3>
+        <Img src={safeUrl(review.juego?.imagenPortada) || '/cover-placeholder.svg'} fallback="/cover-placeholder.svg" alt="" className="h-12 w-16 shrink-0 rounded-md object-scale-down" />
+        <h3 className="min-w-0 text-sm font-bold"><button disabled={!available} onClick={() => openGame(review.juegoId)} className="break-words text-left hover:text-blue-400 disabled:text-slate-400">{title}</button></h3>
       </div>
       <div className="mt-3"><RatingStars value={review.puntaje}/></div>
       <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300 ${compact ? 'line-clamp-3' : ''}`}>{review.comentario || 'Sin comentario'}</p>

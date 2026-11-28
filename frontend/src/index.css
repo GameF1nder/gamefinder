@@ -84,10 +84,10 @@ svg {
   max-width: 100%;
 }
 
-button,
-a,
-input {
-  font: inherit;
+@layer base {
+  button, a, input, select, textarea {
+    font: inherit;
+  }
 }
 
 button,
@@ -235,7 +235,6 @@ button {
   outline-offset: 0;
 }
 button:disabled { cursor: not-allowed; }
-select, textarea { font: inherit; }
 .skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100; background: #007BFF; color: white; padding: 1rem; border-radius: .5rem; }
 .skip-link:focus { top: 1rem; }
 .nav-active { background: #16365C; }
@@ -252,4 +251,13 @@ select, textarea { font: inherit; }
 }
 .profile-banner-shade {
   background: linear-gradient(90deg, rgba(17, 24, 39, 0.96) 5%, rgba(17, 24, 39, 0.65) 58%, rgba(17, 24, 39, 0.25) 100%);
+}
+
+/* Controles legibles en iOS y espacio para la navegación/área segura. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px; }
+  main { min-width: 0; }
+  header { padding-top: env(safe-area-inset-top); }
+  .icon-button { min-width: 40px; min-height: 44px; }
+  .mobile-bottom-nav button { touch-action: manipulation; }
 }
