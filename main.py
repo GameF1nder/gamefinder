@@ -1,5 +1,7 @@
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from integracion_frontend.validation import error_validacion
 from integracion_frontend import config
 
 from app.routers import juegos
@@ -15,6 +17,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 
 app = FastAPI(title="API GameFinder")
+app.add_exception_handler(RequestValidationError, error_validacion)
 
 # Configuración de límites de solicitudes
 app.state.limiter = limiter
