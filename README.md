@@ -1,6 +1,6 @@
 # GameFinder
 
-La preparación para alojar FastAPI en **Render** y el frontend en **Vercel** se documenta en [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md). Esta configuración todavía no publica la aplicación.
+GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
 
 GameFinder es una plataforma web de búsqueda, comparación de precios y recomendación personalizada de videojuegos. Esta aplicación centraliza en una sola vista la ficha de cada juego y sus precios vigentes en múltiples tiendas digitales asociadas, resolviendo la dispersión de información en el mercado.  
 
@@ -25,7 +25,7 @@ GameFinder es una plataforma web de búsqueda, comparación de precios y recomen
 
 * **Backend:** Python, FastAPI, Pydantic v2 (para validación y serialización BSON/ObjectId).
 * **Base de Datos:** MongoDB (NoSQL) con Motor (Driver asíncrono).
-* **Infraestructura:** Despliegue de base de datos en  Mongodb atlas y backend en la plataforma en la nube Vercel.
+* **Infraestructura:** MongoDB Atlas, backend FastAPI en Render y frontend React/Vite en Vercel.
 * **Control de Versiones:** Git y GitHub.
 
 ## Estructura del Backend
@@ -40,8 +40,8 @@ El backend ha sido refactorizado, moviendo la lógica de consultas de un archivo
 
 1. Clonar el repositorio:
    ```bash
-   git clone https://github.com/CR1SOL1NY/GameFinder.git
-   cd GameFinder
+   git clone https://github.com/GameF1nder/gamefinder.git
+   cd gamefinder
 
    ```
 

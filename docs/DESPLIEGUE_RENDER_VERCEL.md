@@ -1,6 +1,6 @@
 # Publicación de GameFinder: Render y Vercel
 
-FastAPI está publicado en Render y conectado a MongoDB Atlas. React/Vite conserva su configuración para Vercel; completar y verificar esa conexión es el siguiente paso. La preparación original de `infraestructura/preparacion-despliegue` y las correcciones de búsqueda ya están fusionadas en `main`.
+GameFinder está publicado en https://gamefinder-evaluacion.vercel.app. Vercel sirve React/Vite y reenvía las solicitudes de `/api` a FastAPI en Render, conectado a MongoDB Atlas. El repositorio de trabajo es https://github.com/GameF1nder/gamefinder.
 
 El usuario eligió **Render** y confirmó el workspace **GameFinder**, que ya aparece en la conexión autorizada. No utilizar el workspace personal para crear el servicio.
 
@@ -13,8 +13,9 @@ El usuario eligió **Render** y confirmó el workspace **GameFinder**, que ya ap
 | Servicio | `gamefinder-api-uo0o` (`srv-dc4b2m59el5s73aot390`) |
 | Workspace | `GameFinder` |
 | Plan y región | `free`, `virginia` |
-| Commit desplegado | `7424e1b2f66db4ec770a4643736eab4605253d1c` |
-| Despliegue | `dep-dc4b2ml9el5s73aot4u0`, estado `live` confirmado por Render |
+| Commit del despliegue inicial | `7424e1b2f66db4ec770a4643736eab4605253d1c` |
+| Despliegue inicial | `dep-dc4b2ml9el5s73aot4u0`, estado `live` confirmado por Render |
+| Despliegue con el dominio autorizado | `dep-dc53hpk9v7es73926cv0`, estado `live`, commit `90f27766b1423b4a07aed881570ca1999616596e` |
 | Blueprint | `exs-dc4b0761egvs73frv6d0`, sincronización automática desactivada |
 | Comprobación de salud | `/interfaz/health/db` |
 
@@ -84,17 +85,36 @@ La comprobación de disponibilidad usa `/interfaz/health/db`. Debe responder `{"
 
 La verificación automatizada del paso 2 utilizó una base separada. Las restricciones e integridad de la base actual deben conservarse; no ejecutar herramientas de preparación sobre ella de forma automática durante el despliegue.
 
-## Conectar Vercel después del backend
+## Frontend público en Vercel
 
-Configurar el proyecto de Vercel con **Root Directory `frontend`**, framework Vite, instalación `npm ci`, compilación `npm run build` y salida `dist`. El navegador debe continuar usando `VITE_API_URL=/api`.
+La dirección para compartir y usar las cuentas es https://gamefinder-evaluacion.vercel.app. Las URLs de despliegues individuales tienen otro origen y pueden exigir acceso a Vercel.
 
-La regla de `frontend/vercel.json` envía las solicitudes del navegador al backend público de Render.
+El proyecto utiliza el repositorio `GameF1nder/gamefinder`, **Root Directory `frontend`**, framework Vite, instalación `npm ci`, compilación `npm run build` y salida `dist`. El navegador utiliza `VITE_API_URL=/api`.
 
-```json
-{"source":"/api/:path*","destination":"https://gamefinder-api-uo0o.onrender.com/interfaz/:path*"}
-```
+`frontend/vercel.json` reenvía `/api` al backend de Render bajo `/interfaz`. Las colecciones `tiendas`, `usuarios`, `juegos` y `calificaciones` tienen reglas explícitas con barra final en el destino. Conservar esas reglas y `trailingSlash: false` permite que Vercel normalice la URL y evita los errores 404 de las colecciones. La regla SPA permite abrir directamente rutas como `/perfil`.
 
-Conservar la regla SPA hacia `/index.html`, el prefijo `/interfaz` y las cabeceras de seguridad. `CORS_ORIGINS` sigue vacío: completar esa variable con el dominio real y confirmado de Vercel antes de probar las sesiones públicas. Revisar cualquier proyecto Vercel existente antes de cambiarle el directorio raíz o sus variables.
+En Render, `CORS_ORIGINS=https://gamefinder-evaluacion.vercel.app` autoriza las escrituras desde el sitio público. La plantilla y el ejemplo de producción incluyen ese mismo valor. Si cambia el dominio público, actualizar esta variable en Render y en la plantilla. Guardar la variable requiere que Render despliegue la configuración para que tenga efecto.
+
+## Repositorio del backend en Render
+
+La consulta del servicio y del Blueprint confirmó que todavía apuntan a `CR1SOL1NY/GameFinder`, rama `main`. El frontend ya utiliza `GameF1nder/gamefinder`. La conexión MCP disponible permite consultar el servicio, pero carece de una operación para cambiar su repositorio.
+
+Para completar la conexión desde el panel:
+
+1. Abrir el servicio existente [gamefinder-api-uo0o](https://dashboard.render.com/web/srv-dc4b2m59el5s73aot390) y entrar en **Settings**.
+2. Revisar el repositorio conectado en la configuración de compilación y despliegue y cambiarlo a `GameF1nder/gamefinder`, rama `main`. Si Render solicita permisos de GitHub, autorizar ese repositorio de la organización.
+3. Mantener la entrada Docker, el directorio raíz del backend y las variables privadas del servicio. Confirmar el repositorio que muestra Render después de guardar.
+4. Revisar también la fuente del Blueprint **GameFinder**. Su sincronización automática está desactivada y conserva la referencia anterior. Antes de sincronizarlo, comprobar el plan y que gestione el servicio existente `srv-dc4b2m59el5s73aot390`.
+5. Revisar el commit propuesto y autorizar el siguiente despliegue del backend. Comprobar después `/interfaz/health/db` y el catálogo desde la web pública.
+
+## Verificaciones públicas más recientes
+
+- El sitio principal y `/perfil` respondieron HTTP 200.
+- `/api/health/db` respondió HTTP 200 con MongoDB conectado.
+- El catálogo devolvió 20 juegos y la consulta de tiendas devolvió 11.
+- Tras configurar el dominio, registro e inicio de sesión con cuerpo vacío respondieron HTTP 422 de validación. Un dominio ajeno recibió HTTP 403 y la comprobación previa CORS del dominio público respondió HTTP 200.
+- El usuario confirmó que pudo entrar desde el dominio principal. La persistencia de deseados, la publicación de reseñas y el cierre de sesión en producción siguen pendientes de una prueba completa.
+- La navegación automatizada en Chromium abrió inicio, catálogo y ficha de Sea of Stars, y recargó la ruta directa de la ficha. El catálogo a 390 píxeles de ancho quedó sin desbordamiento horizontal. El recorrido terminó sin errores JavaScript. Las comprobaciones de escritura con una cuenta siguen pendientes.
 
 ## Comprobaciones de la imagen
 
@@ -109,7 +129,7 @@ El script crea una red y contenedores con nombres únicos, usa una base MongoDB 
 
 La primera construcción local necesitó la CA del proxy del entorno, montada como secreto en una copia temporal del Dockerfile, sin desactivar TLS ni incorporar la CA a la imagen. La ejecución conjunta local encontró falta de espacio en el almacenamiento Docker. La comprobación completa posterior aprobó los 16 controles de la imagen con el Dockerfile del repositorio en [GitHub Actions](https://github.com/CR1SOL1NY/GameFinder/actions/runs/45899200374). El despliegue real de Render también completó la construcción de la imagen.
 
-Después de conectar el frontend, todavía será necesario comprobar el sitio público desde un navegador: rutas directas, catálogo, sesión, logout, permisos, formularios y visualización móvil. Las comprobaciones públicas del backend de esta etapa no certifican todavía esos recorridos del frontend en producción.
+Para la revisión final desde el navegador, comprobar la persistencia de deseados después de cerrar e iniciar sesión, las reseñas propias, la edición del perfil y la visualización móvil.
 
 ## Referencias oficiales
 
