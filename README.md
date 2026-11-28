@@ -1,5 +1,7 @@
 # GameFinder
 
+Se está preparando la separación de usuarios en MySQL y catálogo en MongoDB Atlas. El esquema y el migrador están disponibles; la aplicación todavía usa MongoDB para las cuentas. Consulta [alcance, pruebas y pasos pendientes de la migración](docs/MIGRACION_MYSQL.md).
+
 GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
 
 La ficha permite consultar precios reales de PC mediante CheapShark, cuya moneda original es USD. El selector de la página permite visualizar precios en CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [cobertura, uso y pruebas de la fuente](docs/PRECIOS_REALES.md).
