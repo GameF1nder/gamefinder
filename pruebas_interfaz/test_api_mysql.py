@@ -194,6 +194,7 @@ async def test_fallo_mysql_no_recurre_a_mongo_ni_filtra_secretos(hybrid,monkeypa
     assert 'secreto-sintetico' not in result.text and 'secreto-sintetico' not in caplog.text
     assert await mongo.usuarios.count_documents({}) == 0
     assert (await client.get('/interfaz/health/usuarios')).status_code == 503
+    assert (await client.get('/interfaz/health/mysql-preparacion')).status_code == 503
     with pytest.raises(RuntimeError,match='MySQL de cuentas'):
         async with storage_lifespan(None):
             pass
@@ -265,3 +266,28 @@ async def test_cuenta_migrada_conserva_id_hash_y_relaciones(hybrid,source):
     assert profile['rol'] == 'admin' and profile['listaDeseados'][0]['juegoId'] == gid
     assert profile['preferencias']['generos'] == ['RPG','Acción']
     assert (await client.get('/interfaz/juegos/'+gid)).json()['promedioCalificaciones'] == 4.5
+
+
+@pytest.mark.asyncio
+async def test_preparacion_sql_comprueba_destino_sin_activar_cuentas_mysql(hybrid,monkeypatch):
+    client,mongo,sql,_,_,_=hybrid
+    monkeypatch.setenv('USERS_STORE','mongo')
+    result=await client.get('/interfaz/health/mysql-preparacion')
+    assert result.status_code == 200,result.text
+    assert result.json() == {'mysql':'conectado','usuarios_store':'mongo','solo_lectura':False}
+    assert count(sql,'usuarios') == 0 and await mongo.usuarios.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_pausa_impide_escrituras_con_cuentas_sql_pero_permite_lecturas(hybrid,monkeypatch):
+    from integracion_frontend import config
+    client,_,sql,gid,_,_=hybrid
+    user,auth=await account(client)
+    before={name:count(sql,name) for name in ('usuarios','sesiones','lista_deseados','calificaciones')}
+    monkeypatch.setattr(config,'MIGRATION_READ_ONLY',True)
+    for prefix in ('','/interfaz'):
+        assert (await client.post(prefix+'/usuarios/logout',headers=auth)).status_code == 503
+        assert (await client.put(prefix+f"/usuarios/{user['_id']}/deseados/{gid}",headers=auth)).status_code == 503
+    assert {name:count(sql,name) for name in before} == before
+    assert (await client.get('/interfaz/usuarios/me',headers=auth)).status_code == 200
+    assert (await client.get('/interfaz/health/usuarios')).json()['solo_lectura'] is True

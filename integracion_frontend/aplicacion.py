@@ -17,7 +17,7 @@ from integracion_frontend.security import origen_permitido
 from integracion_frontend.services.diagnostico import explicar_error_mongo
 from integracion_frontend.routers import juegos, usuarios, tiendas, calificaciones, admin, monedas
 from app.personas import personas, backend
-from app.personas.http import register_handlers, storage_lifespan
+from app.personas.http import register_handlers, storage_lifespan, migration_guard
 
 logger = logging.getLogger('gamefinder')
 
@@ -30,6 +30,9 @@ app.add_middleware(SlowAPIMiddleware)
 
 @app.middleware('http')
 async def seguridad(request: Request, call_next):
+    blocked = migration_guard(request)
+    if blocked is not None:
+        return blocked
     if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.headers.get('origin') and not origen_permitido(request):
         return JSONResponse(status_code=403, content={'detail': 'Origen de solicitud no autorizado'})
     try:
@@ -70,12 +73,26 @@ async def salud_db():
     if backend() == 'mysql':
         await personas(None).health()
         result.update(mysql='conectado', usuarios_store='mysql')
+    if config.MIGRATION_READ_ONLY:
+        result['solo_lectura'] = True
     return result
 
 
 @app.get('/health/usuarios', tags=['Diagnóstico'])
 async def salud_cuentas(db=Depends(get_db)):
     await personas(db).health()
-    return {'usuarios_store': backend(), 'estado':'conectado'}
+    result = {'usuarios_store': backend(), 'estado':'conectado'}
+    if config.MIGRATION_READ_ONLY:
+        result['solo_lectura'] = True
+    return result
+
+
+@app.get('/health/mysql-preparacion', tags=['Diagnóstico'])
+@limiter.limit('10/minute')
+async def preparar_salud_mysql(request: Request):
+    """Comprueba conexión y esquema SQL sin cambiar el repositorio activo ni escribir."""
+    from app.personas.sql import SQLPersonas
+    await SQLPersonas().health()
+    return {'mysql':'conectado', 'usuarios_store':backend(), 'solo_lectura':config.MIGRATION_READ_ONLY}
 
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_credentials=True, allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allow_headers=['Content-Type', 'Authorization'])

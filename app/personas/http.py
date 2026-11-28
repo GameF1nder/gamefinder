@@ -5,6 +5,21 @@ from contextlib import asynccontextmanager
 
 from fastapi.responses import JSONResponse
 from app.personas import StoreConflict, StoreUnavailable, StoreValidation, backend, personas
+from integracion_frontend import config
+
+
+def migration_guard(request):
+    if not config.MIGRATION_READ_ONLY or request.method in ('GET', 'HEAD', 'OPTIONS'):
+        return None
+    headers = {'Cache-Control':'no-store', 'Retry-After':'60', 'X-Content-Type-Options':'nosniff'}
+    # El padre puede interceptar /interfaz antes de su CORSMiddleware.
+    # Solo se refleja un origen expresamente autorizado, nunca un comodín.
+    origin = request.headers.get('origin')
+    if origin in config.CORS_ORIGINS:
+        headers.update({'Access-Control-Allow-Origin':origin, 'Access-Control-Allow-Credentials':'true', 'Vary':'Origin'})
+    return JSONResponse(status_code=503, content={
+        'detail':'La plataforma está temporalmente en modo de solo lectura. Intenta nuevamente en unos minutos.',
+        'solo_lectura':True}, headers=headers)
 
 
 def register_handlers(app):
