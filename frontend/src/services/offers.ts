@@ -2,6 +2,8 @@ import { type StoreOffer } from '../games';
 import { request, jsonBody } from './http';
 import type { TiendaAPI } from '../api';
 
+export const storeNameKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
 /** Ausencia de configuración no equivale a soporte confirmado para todas las plataformas. */
 export function storePlatforms(store?: TiendaAPI): string[] | undefined {
   const platforms = store?.plataformas;

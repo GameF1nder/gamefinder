@@ -1,8 +1,9 @@
 import type { SystemRequirements } from './services/gameDetails';
 /** Modelos de presentación: precio null significa desconocido; cero sí es válido. */
 export type Platform = string;
+export interface GameStore { _id: string; nombre: string; url_base?: string | null; plataformas?: string[] | null }
 export type StoreOffer = { id?: string; storeId: string; name: string; price: number; currency: string; platform?: string; url?: string; updatedAt?: string };
-export type Game = { id: string; title: string; active?: boolean; imageUrl?: string; backgroundUrl?: string; summary?: string; features?: string[]; systemRequirements?: SystemRequirements; genres: string[]; platforms: string[]; price: number | null; rating: number; reviews: number; developer?: string; releaseDate?: string; year?: number; description: string; offers: StoreOffer[]; bestStore?: string };
+export type Game = { id: string; title: string; active?: boolean; imageUrl?: string; backgroundUrl?: string; summary?: string; features?: string[]; systemRequirements?: SystemRequirements; genres: string[]; platforms: string[]; price: number | null; rating: number; reviews: number; developer?: string; releaseDate?: string; year?: number; description: string; offers: StoreOffer[]; bestStore?: string; stores?: GameStore[] };
 export const coverOf = (g: Game) => g.imageUrl || '/cover-placeholder.svg';
 export const posterOf = coverOf;
 export const heroOf = coverOf;
