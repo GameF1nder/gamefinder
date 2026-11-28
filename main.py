@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from integracion_frontend.validation import error_validacion
 from integracion_frontend import config
-from app.personas.http import register_handlers, storage_lifespan
+from app.personas.http import register_handlers, storage_lifespan, migration_guard
 
 from app.routers import juegos
 from app.routers import usuarios
@@ -34,6 +34,9 @@ app.add_middleware(SlowAPIMiddleware)
 
 @app.middleware("http")
 async def proteger_cache_privada(request: Request, call_next):
+    blocked = migration_guard(request)
+    if blocked is not None:
+        return blocked
     response = await call_next(request)
     if (request.url.path.startswith("/usuarios") or request.headers.get("authorization")
             or request.cookies.get(config.COOKIE_NAME)):

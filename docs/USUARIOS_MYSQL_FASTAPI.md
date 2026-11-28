@@ -63,6 +63,11 @@ Lecturas de salud sin datos personales:
 
 - `GET /interfaz/health/usuarios`: motor seleccionado y estado del almacenamiento de cuentas.
 - `GET /interfaz/health/db`: conserva la comprobación MongoDB y añade `mysql`/`usuarios_store` cuando corresponde.
+- `GET /interfaz/health/mysql-preparacion`: diagnóstico SQL de solo lectura, limitado a 10 solicitudes por minuto por IP, incluso antes de seleccionar MySQL para cuentas. No activa el almacenamiento ni modifica datos.
+
+`MIGRATION_READ_ONLY=true` pausa las escrituras HTTP en ambas APIs y mantiene las lecturas; los endpoints de salud activos añaden `solo_lectura=true`. El valor predeterminado es `false`, y un valor distinto de `true`/`false` impide arrancar para evitar una pausa mal configurada. La pausa no sustituye detener otros escritores del origen ni esperar el drenaje de solicitudes anteriores; consultar el procedimiento de respaldo.
+
+La incorporación de esta pausa se verificó con 243 pruebas de backend aprobadas y 3 omitidas, y 13 recorridos React/HTTP aprobados con MySQL local. Se comprobó que el modo activo no modifica usuarios, sesiones, deseados, reseñas ni catálogo; ambas APIs rechazan escrituras con 503, conservan CORS autorizado y permiten las lecturas. La comprobación SQL independiente también se probó antes de activar el repositorio MySQL. Esta verificación no activa la pausa pública ni copia cuentas reales.
 
 El frontend sigue usando `VITE_API_URL` para FastAPI; no requiere una URL MySQL ni cambios de diseño. Sus comandos permanecen en la **terminal del FRONTEND**, carpeta `frontend`: `npm.cmd ci` y `npm.cmd run dev`.
 

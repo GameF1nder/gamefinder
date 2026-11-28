@@ -10,6 +10,10 @@ MONGO_DB_NAME = os.getenv('MONGO_DB_NAME', 'GameFinder')
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', '')
 TOKEN_MINUTES = int(os.getenv('JWT_ACCESS_TOKEN_EXPIRE_MINUTES', '60'))
 ENVIRONMENT = os.getenv('ENVIRONMENT', 'development')
+_migration_flag = os.getenv('MIGRATION_READ_ONLY', 'false').strip().lower()
+if _migration_flag not in ('true', 'false'):
+    raise RuntimeError('MIGRATION_READ_ONLY debe ser true o false')
+MIGRATION_READ_ONLY = _migration_flag == 'true'
 COOKIE_SECURE = os.getenv('COOKIE_SECURE', 'true' if ENVIRONMENT == 'production' else 'false').lower() == 'true'
 COOKIE_SAMESITE = os.getenv('COOKIE_SAMESITE', 'lax')
 COOKIE_NAME = 'gamefinder_session'
