@@ -183,14 +183,12 @@ it('compara por plataforma y moneda con las ofertas recibidas de FastAPI', async
   expect(rows().getByText('Tienda sin plataforma de prueba')).toBeTruthy();
   expect(rows().queryByText('Más barato')).toBeNull();
   await u.click(screen.getByRole('radio', { name: 'PC' }));
-  await screen.findByText('Fuente PC de prueba');
-  expect(rows().getByText('Fuente GOG de prueba')).toBeTruthy();
-  expect(rows().getAllByText('USD')).toHaveLength(3);
+  expect(rows().getAllByText('USD')).toHaveLength(1);
+  expect(screen.getByRole('note').textContent).toContain('Precios simulados');
   expect(rows().getByText('Tienda PC de prueba')).toBeTruthy();
   expect(rows().queryByText('Tienda sin plataforma de prueba')).toBeNull();
   await u.click(screen.getByRole('radio', { name: 'PS5' }));
   expect(rows().getByText('Tienda PS5 de prueba')).toBeTruthy();
-  expect(rows().queryByText('Fuente PC de prueba')).toBeNull();
   await u.selectOptions(screen.getByLabelText('Moneda de la página'), 'EUR');
   expect(screen.getByLabelText('Moneda')).toHaveProperty('value', 'EUR');
   expect(rows().getByText('EUR')).toBeTruthy();

@@ -1,7 +1,7 @@
 import { safeUrl, type Game, type StoreOffer, type GameStore } from './games';
 import { request } from './services/http';
 import { detailText, featuresFromAPI, requirementsFromAPI, type ExtraGameInfoAPI } from './services/gameDetails';
-export interface PrecioAPI { ofertaId?: string; tiendaId?: string; precio?: number; moneda?: string; plataforma?: string | null; urlProducto?: string; fechaActualizacion?: string }
+export interface PrecioAPI { ofertaId?: string; tiendaId?: string; precio?: number; moneda?: string; plataforma?: string | null; urlProducto?: string; fechaActualizacion?: string; simulado?: boolean; fuente?: string }
 export interface JuegoAPI extends ExtraGameInfoAPI { _id: string; titulo: string; activo?: boolean; descripcion?: string; imagenPortada?: string; desarrollador?: string; fechaLanzamiento?: string; generos?: string[]; plataformas?: string[]; precios?: PrecioAPI[]; promedioCalificaciones?: number; totalCalificaciones?: number }
 export type TiendaAPI = GameStore;
 export interface Facets { generos: string[]; plataformas: string[] }
@@ -12,7 +12,7 @@ export function obtenerTiendas(refresh = false) { if (!stores || refresh) stores
 export function mapearJuego(item: JuegoAPI, tiendas: TiendaAPI[]): Game {
   if (!item || typeof item._id !== 'string' || typeof item.titulo !== 'string') throw new Error('El catálogo contiene un juego con formato inesperado.');
   const names = new Map(tiendas.map(t => [t._id, t.nombre]));
-  const offers: StoreOffer[] = (Array.isArray(item.precios) ? item.precios : []).filter(p => typeof p.precio === 'number' && Number.isFinite(p.precio) && p.precio >= 0).map(p => ({ id: p.ofertaId, storeId: p.tiendaId || '', name: names.get(p.tiendaId || '') || 'Tienda no identificada', price: p.precio!, currency: p.moneda || 'Sin moneda', platform: p.plataforma || undefined, url: safeUrl(p.urlProducto), updatedAt: p.fechaActualizacion }));
+  const offers: StoreOffer[] = (Array.isArray(item.precios) ? item.precios : []).filter(p => typeof p.precio === 'number' && Number.isFinite(p.precio) && p.precio >= 0).map(p => ({ id: p.ofertaId, storeId: p.tiendaId || '', name: names.get(p.tiendaId || '') || 'Tienda no identificada', price: p.precio!, currency: p.moneda || 'Sin moneda', platform: p.plataforma || undefined, url: safeUrl(p.urlProducto), updatedAt: p.fechaActualizacion, simulated: p.simulado, source: p.fuente }));
   const clp = offers.filter(p => p.currency === 'CLP').sort((a,b) => a.price - b.price);
   const date = item.fechaLanzamiento && Number.isFinite(Date.parse(item.fechaLanzamiento)) ? item.fechaLanzamiento : undefined;
   return { id: item._id, title: item.titulo, active: item.activo !== false, description: item.descripcion || 'Sin descripción disponible.', imageUrl: safeUrl(item.imagenPortada), backgroundUrl: safeUrl(item.imagenFondo), summary: detailText(item.descripcionCorta), features: featuresFromAPI(item.caracteristicas), systemRequirements: requirementsFromAPI(item.requisitosSistema), genres: (item.generos || []).filter(g => typeof g === 'string'), platforms: (item.plataformas || []).filter(p => typeof p === 'string'), developer: item.desarrollador || undefined, releaseDate: date, year: date ? new Date(date).getUTCFullYear() : undefined, offers, stores: tiendas, price: clp[0]?.price ?? null, bestStore: clp[0]?.name, rating: item.promedioCalificaciones || 0, reviews: item.totalCalificaciones || 0 };

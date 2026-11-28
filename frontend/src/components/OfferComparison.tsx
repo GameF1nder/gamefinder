@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
-import { type Game, type StoreOffer, dateLabel, money, safeUrl } from '../games';
+import { useId, useState } from 'react';
+import { type Game, dateLabel, money, safeUrl } from '../games';
 import { Icon, PlatformLogo, platformBrand, type PlatformKey } from './common';
 import { storeNameKey, storePlatforms } from '../services/offers';
 import { CurrencyPicker, ExchangeNotice, useCurrency } from '../context/Currency';
@@ -19,17 +19,8 @@ function StoreBadge({ name }: { name: string }) {
   return <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-white" style={{ backgroundColor: colors[name.toLowerCase()] || '#35445e' }}>{name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}</span>;
 }
 
-interface ComparisonProps {
-  game: Game;
-  selectedPlatform?: string | null;
-  onPlatformChange?: (platform: string | null) => void;
-  offersOverride?: StoreOffer[];
-  children?: ReactNode;
-}
-
-export default function OfferComparison({ game, selectedPlatform, onPlatformChange, offersOverride, children }: ComparisonProps) {
+export default function OfferComparison({ game }: { game: Game }) {
   const groupId = useId();
-  const sourceOffers = offersOverride ?? game.offers;
   const { currency, rates } = useCurrency();
   const platforms = [...new Set([
     ...game.platforms,
@@ -39,11 +30,11 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
   const defaultPlatform = game.offers.find(offer => offer.platform)?.platform ||
     (unknownOffers.length ? null : platforms[0] || null);
   const [selection, setSelection] = useState<Selection>(() => ({ gameId: game.id, platform: defaultPlatform }));
-  const inferredPlatform = selection.gameId === game.id ? selection.platform : defaultPlatform;
-  const platform = selectedPlatform !== undefined ? selectedPlatform : inferredPlatform;
-  const offers = sourceOffers.filter(offer => platform === null ? !offer.platform : offer.platform === platform);
+  const platform = selection.gameId === game.id ? selection.platform : defaultPlatform;
+  const offers = game.offers.filter(offer => platform === null ? !offer.platform : offer.platform === platform);
   const rows = offers.map(offer => ({
     offer,
+    storeUrl: safeUrl(game.stores?.find(store => store._id === offer.storeId)?.url_base),
     amount: convertAmount(offer.price, offer.currency, currency, rates),
     rate: convertAmount(1, offer.currency, currency, rates),
   }));
@@ -63,7 +54,6 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
     storePlatforms(store)?.includes(platform) && !offeredIds.has(store._id) && !offeredNames.has(storeNameKey(store.nombre)));
   function selectPlatform(value: string | null) {
     setSelection({ gameId: game.id, platform: value });
-    onPlatformChange?.(value);
   }
 
   return (
@@ -76,7 +66,7 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
               const brand = platformKey(value);
               return (
                 <label key={value} className="min-w-0 cursor-pointer">
-                  <input type="radio" name={`${groupId}-platform`} value={`platform-${index}`} aria-label={value} checked={platform === value} onChange={() => selectPlatform(value)} onClick={() => { if (platform === value) onPlatformChange?.(value); }} className="peer sr-only" />
+                  <input type="radio" name={`${groupId}-platform`} value={`platform-${index}`} aria-label={value} checked={platform === value} onChange={() => selectPlatform(value)} className="peer sr-only" />
                   <span className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border px-1.5 py-1.5 text-center text-white transition hover:brightness-125 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500 ${platform === value ? 'border-white ring-2 ring-slate-400/60 ring-offset-2 ring-offset-[#1E293B]' : 'border-white/15'}`} style={{ backgroundColor: brand ? platformBrand[brand].bg : '#16365C' }}>
                     {brand ? <PlatformLogo name={brand} className="size-5" /> : <Icon name="gamepad" className="size-5" />}
                     <b className="break-words text-[10px] font-semibold">{value}</b>
@@ -96,7 +86,7 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
           <CurrencyPicker />
         </div>
       </div>
-      {children}
+      <p role="note" className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-xs leading-5 text-amber-200">Precios simulados. Estos importes son ilustrativos y no garantizan el precio ni la disponibilidad en las tiendas.</p>
       <ExchangeNotice />
       <section className="overflow-hidden rounded-xl border border-blue-500/25 bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-500/20 px-3.5 py-3" aria-live="polite" aria-atomic="true">
@@ -108,8 +98,8 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
           <table className="w-full text-left text-xs">
             <caption className="sr-only">{tableTitle} de {game.title}, en {currency}. Las conversiones utilizan tasas de referencia.</caption>
             <thead className="sr-only"><tr><th scope="col">Tienda / plataforma</th><th scope="col">Precio</th><th scope="col">Compra</th></tr></thead>
-            <tbody>{rows.map(({ offer, amount, rate }, index) => <tr key={offer.id || `${offer.storeId}-${offer.platform}-${index}`} className={`border-t border-blue-500/15 first:border-t-0 ${best !== undefined && amount === best ? 'bg-blue-500/5' : ''}`}>
-              <td className="px-3 py-2"><div className="flex items-start gap-2"><StoreBadge name={offer.name} /><div className="min-w-0"><div className="flex flex-wrap items-center gap-1"><b className="break-words text-[11px]">{offer.name}</b>{best !== undefined && amount === best && <span className="inline-block rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">Más barato</span>}</div><span className="mt-1 block text-[10px] text-slate-400">{offer.platform || 'Plataforma no informada'}</span>{offer.updatedAt && <span className="mt-1 block text-[9px] text-slate-400">Actualizado: {dateLabel(offer.updatedAt)}</span>}</div></div></td>
+            <tbody>{rows.map(({ offer, amount, rate, storeUrl }, index) => <tr key={offer.id || `${offer.storeId}-${offer.platform}-${index}`} className={`border-t border-blue-500/15 first:border-t-0 ${best !== undefined && amount === best ? 'bg-blue-500/5' : ''}`}>
+              <td className="px-3 py-2"><div className="flex items-start gap-2"><StoreBadge name={offer.name} /><div className="min-w-0"><div className="flex flex-wrap items-center gap-1"><b className="break-words text-[11px]">{offer.name}</b>{best !== undefined && amount === best && <span className="inline-block rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">Más barato</span>}</div><span className="mt-1 block text-[10px] text-slate-400">{offer.platform || 'Plataforma no informada'}</span>{offer.updatedAt && <span className="mt-1 block text-[9px] text-slate-400">Registrado: {dateLabel(offer.updatedAt)}</span>}</div></div></td>
               <td className="px-1 py-2 text-right text-xs font-bold">
                 <span className="whitespace-nowrap">{amount !== null && offer.currency !== currency ? '≈ ' : ''}{money(amount ?? offer.price, amount === null ? offer.currency : currency)}</span>
                 <span className="mt-0.5 block text-[9px] font-normal text-slate-400">{amount === null ? offer.currency : currency}</span>
@@ -119,7 +109,7 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
                 </span>}
                 {amount === null && <span className="mt-1 block text-[9px] font-normal text-amber-300">Conversión no disponible</span>}
               </td>
-              <td className="pl-2 pr-3 py-2 text-right">{offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-2.5 py-2 text-[10px] font-bold text-white hover:bg-blue-500">Ver oferta <span aria-hidden="true">↗</span><span className="sr-only"> en {offer.name} (nueva pestaña)</span></a> : <span className="text-[10px] text-slate-400">Sin enlace</span>}</td>
+              <td className="pl-2 pr-3 py-2 text-right">{storeUrl ? <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-2.5 py-2 text-[10px] font-bold text-white hover:bg-blue-500">Visitar tienda <span aria-hidden="true">↗</span><span className="sr-only"> en {offer.name} (nueva pestaña)</span></a> : <span className="text-[10px] text-slate-400">Sin enlace</span>}</td>
             </tr>)}{missingStores.map(store => {
               const url = safeUrl(store.url_base);
               return (
@@ -146,7 +136,7 @@ export default function OfferComparison({ game, selectedPlatform, onPlatformChan
             })}</tbody>
           </table>
         </div> : <div role="status" className="px-5 py-8 text-center"><Icon name="search" className="mx-auto size-7 text-blue-400" /><h3 className="mt-3 text-sm font-bold">{platform === null ? 'Sin ofertas para esta moneda' : `Sin ofertas para ${platform}`}</h3><p className="mt-2 text-xs leading-5 text-slate-400">No hay precios registrados para esta selección. Prueba otra plataforma o moneda.</p></div>}
-        <p className="border-t border-blue-500/20 px-3.5 py-3 text-[10px] leading-5 text-slate-400">Confirma la edición, región y disponibilidad en la tienda antes de comprar.</p>
+        <p className="border-t border-blue-500/20 px-3.5 py-3 text-[10px] leading-5 text-slate-400">Los enlaces abren la tienda; sus precios reales pueden ser diferentes de esta simulación.</p>
         {missingStores.length > 0 && <p className="px-3.5 pb-3 text-[10px] leading-5 text-slate-400">Las tiendas sin precio registrado admiten esta plataforma. La disponibilidad de este juego queda por confirmar en la tienda.</p>}
       </section>
     </section>

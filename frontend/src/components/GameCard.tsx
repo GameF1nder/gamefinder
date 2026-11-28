@@ -28,7 +28,7 @@ export function GameCard({ game, horizontal = false }: { game: Game; horizontal?
         <p className="mt-2 truncate text-[10px] text-slate-400">{game.genres.slice(0, 3).join(' · ')}</p>
         <div className="mt-auto pt-3">
           <p className="text-[9px] text-blue-400">Tiendas identificadas ({storesOf(game)})</p>
-          <p className="text-[10px] text-slate-400">Desde</p>
+          <p className="text-[10px] text-slate-400">Desde · precio simulado</p>
           <p className="flex items-baseline gap-2 text-lg font-black">{formatPrice(game.price)}</p><p className="text-[10px] text-slate-400">{game.bestStore ?? "Sin oferta CLP registrada"}</p>
         </div>
         <button onClick={() => compareGame(game)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 py-2 text-[10px] font-bold text-white transition hover:bg-blue-500">Comparar precios <Icon name="arrow" className="size-3.5" /></button>
