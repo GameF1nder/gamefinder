@@ -19,8 +19,10 @@ Las imágenes y marcas pertenecen a sus respectivos titulares.
   de 460 píxeles para cubrir toda la pantalla: producía ampliación y pérdida de nitidez.
 - Tarjetas: `capsule_616x353.jpg`, 616 × 353, en un marco horizontal estable.
 - Ficha: `library_600x900_2x.jpg`, 600 × 900, en marco vertical 2:3.
-- Las imágenes usan `object-scale-down`: completas, centradas, conservando
-  proporciones y sin ampliarse por encima de su tamaño intrínseco.
+- Las portadas y miniaturas usan `object-scale-down`, conservando proporciones.
+  Las tarjetas encuadran su recurso horizontal con `object-cover` para llenar
+  el marco 460:215; si falta ese recurso, la portada vertical se contiene completa.
+  El fondo panorámico usa `object-cover` como ilustración decorativa de lado a lado.
 - Perfil, reseñas, actividad y notificaciones: miniaturas completas, sin recortar.
 - Se eliminó la ampliación de las imágenes al pasar el cursor y del fondo animado.
 - Las proporciones se conservan; el espacio sobrante queda como margen del marco.
@@ -68,6 +70,27 @@ horizontales y decodificó correctamente los 60 recursos de imagen.
   las notificaciones también se ajustan al alto disponible.
 - Márgenes de área segura, espacio reservado para navegación inferior y controles
   principales con altura táctil suficiente.
+
+## Composición de la referencia de Figma Make
+
+Referencia: [Buscador de juegos](https://www.figma.com/make/R6HEwVYDXvJ2UzdD18VPtl/Buscador-de-juegos).
+Se conservaron las tres imágenes independientes de cada juego: tarjeta horizontal,
+portada vertical y fondo sin texto. Hollow Knight utiliza las tres ilustraciones
+que coinciden visualmente con las capturas compartidas por el usuario.
+El fondo ocupa todo el encabezado con degradado oscuro para la lectura, mientras
+la portada se mantiene completa a la izquierda en escritorio y centrada en móvil.
+Cuando falta un fondo, la ficha conserva su degradado; no amplía la portada como
+si fuera una ilustración panorámica.
+
+La conexión Figma identificó el archivo y enumeró sus recursos, pero no permitió
+leer el código de esos recursos. La captura y la sesión de archivo no están
+soportadas por esas herramientas para archivos Make. La comparación visual se hizo
+con las capturas proporcionadas, no con medidas internas extraídas del archivo.
+No se garantiza una equivalencia píxel por píxel sin ese acceso al código/diseño.
+
+Se verificaron las tarjetas y la ficha a 390 y 1440 píxeles en Chromium, sin
+desbordamiento horizontal. La compilación y las 88 pruebas de frontend pasaron.
+Esta revisión de composición no modifica MongoDB ni las funcionalidades de la API.
 
 Los datos de Atlas ya están actualizados. La separación de imagen de tarjeta y los
 ajustes móviles requieren publicar el frontend de esta rama. Para editar las
