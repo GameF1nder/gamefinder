@@ -27,18 +27,27 @@ def main():
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument('--crear-esquema', action='store_true', help='Prepara tablas en una base vacía o reanuda su preparación')
     actions.add_argument('--aplicar', action='store_true', help='Importa en las tablas preparadas y vacías')
+    actions.add_argument('--auditar-destino', action='store_true', help='Revisa el esquema Railway existente sin escribir')
+    actions.add_argument('--adaptar-esquema-existente', action='store_true', help='Amplía las cinco tablas Railway reconocidas sin reemplazarlas')
     args = parser.parse_args()
     config = {key: value for file in (Path('.env'), Path(args.env_file))
               for key, value in dotenv_values(file).items() if value is not None and value != ''}
     config.update(os.environ)
     try:
-        if args.crear_esquema:
+        if args.crear_esquema or args.auditar_destino or args.adaptar_esquema_existente:
             connection = conectar(config)
             try:
-                create_schema(connection)
+                from mysql.railway_existente import inspect, prepare
+                if args.crear_esquema:
+                    create_schema(connection)
+                    result = {'modo': 'esquema_preparado'}
+                elif args.auditar_destino:
+                    result = {'modo': 'auditoria_destino', **inspect(connection)[0]}
+                else:
+                    result = {'modo': 'esquema_existente_adaptado', **prepare(connection)}
             finally:
                 connection.close()
-            print(json.dumps({'modo': 'esquema_preparado'}))
+            print(json.dumps(result))
             return 0
         payload, summary = prepare_snapshot(read_snapshot(config))
         if args.aplicar:

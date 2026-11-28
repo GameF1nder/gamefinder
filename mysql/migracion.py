@@ -189,8 +189,11 @@ def import_payload(connection, payload, summary):
         with connection.cursor() as cursor:
             cursor.execute('SELECT estado, esquema_sha256 FROM migraciones_usuarios WHERE version=%s FOR UPDATE', (VERSION,))
             marker = cursor.fetchone()
-            if not marker or marker['estado'] != 'preparado' or marker['esquema_sha256'] != schema_source()[1]:
+            from mysql.railway_existente import source as railway_source, validate_payload
+            if not marker or marker['estado'] != 'preparado' or marker['esquema_sha256'] not in (schema_source()[1], railway_source()[1]):
                 raise MigrationError('esquema_incompatible_o_ya_aplicado')
+            if marker['esquema_sha256'] == railway_source()[1]:
+                validate_payload(payload)
             for table in COLUMNS:
                 cursor.execute(f'SELECT COUNT(*) AS n FROM `{table}`')
                 if cursor.fetchone()['n']:
