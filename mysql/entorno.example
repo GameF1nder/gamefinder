@@ -1,0 +1,12 @@
+# Copiar como .env.mysql privado fuera de Git.
+MYSQL_HOST=
+MYSQL_PORT=3306
+MYSQL_USER=
+MYSQL_PASSWORD=
+MYSQL_DATABASE=gamefinder
+MYSQL_TLS=required
+MYSQL_SSL_CA=
+# Railway proporciona MYSQL_PUBLIC_URL para conexiones externas.
+# MYSQL_PUBLIC_URL=
+MONGODB_URI=
+MONGO_DB_NAME=GameFinder
