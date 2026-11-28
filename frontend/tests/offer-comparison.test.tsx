@@ -1,8 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { CurrencyProvider } from '../src/context/Currency';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render as baseRender, screen, within } from '@testing-library/react';
 import OfferComparison from '../src/components/OfferComparison';
 import type { Game } from '../src/games';
 
+vi.mock('../src/services/currency', async original => ({
+  ...await original<typeof import('../src/services/currency')>(),
+  obtenerTasas: vi.fn(async () => ({ base: 'USD', tasas: { USD: 1, CLP: 1000, EUR: 0.8 }, fechas: { CLP: '2026-11-28', EUR: '2026-11-28' }, fuente: 'Frankfurter', urlFuente: 'https://frankfurter.dev/' })),
+}));
+const render = (ui: Parameters<typeof baseRender>[0]) => baseRender(ui, { wrapper: CurrencyProvider });
+beforeEach(() => localStorage.removeItem('gamefinder.moneda'));
 const game: Game = {
   id: 'fixture-platforms', title: 'Juego de prueba', genres: [], platforms: ['PC', 'PS5', 'Xbox'],
   description: 'Fixture sintético, no datos de producción', price: 1000, rating: 0, reviews: 0,
@@ -18,16 +25,17 @@ const selectPlatform = (name: string) => fireEvent.click(screen.getByRole('radio
 const table = () => within(screen.getByRole('table'));
 
 describe('Comparación por plataforma', () => {
-  it('elige una plataforma con precios y excluye las demás y las no informadas', () => {
+  it('convierte los precios de la plataforma seleccionada y excluye las otras plataformas', async () => {
     render(<OfferComparison game={game} />);
     expect((screen.getByRole('radio', { name: 'PC' }) as HTMLInputElement).checked).toBe(true);
+    await screen.findByText(/Tasas del/);
     expect(table().getByText('Steam de prueba')).toBeTruthy();
     expect(table().getByText('Epic de prueba')).toBeTruthy();
     expect(table().queryByText('Tienda PS5 de prueba')).toBeNull();
     expect(table().queryByText('Tienda sin plataforma')).toBeNull();
-    expect(table().queryByText('Tienda USD de prueba')).toBeNull();
+    expect(table().getByText('Tienda USD de prueba')).toBeTruthy();
     const best = table().getByText('Más barato').closest('tr')!;
-    expect(within(best).getByText('Epic de prueba')).toBeTruthy();
+    expect(within(best).getByText('Tienda USD de prueba')).toBeTruthy();
   });
 
   it('al elegir PS5 muestra y calcula el mínimo solo de esa plataforma', () => {
@@ -41,17 +49,21 @@ describe('Comparación por plataforma', () => {
     expect(within(table().getByText('Más barato').closest('tr')!).getByText('Tienda PS5 de prueba')).toBeTruthy();
   });
 
-  it('mantiene separadas las monedas y conserva la plataforma seleccionada', () => {
+  it('cambia entre CLP, EUR y USD conservando la plataforma', async () => {
     render(<OfferComparison game={game} />);
+    await screen.findByText(/Tasas del/);
     selectPlatform('PS5');
     fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } });
     expect((screen.getByRole('radio', { name: 'PS5' }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole('heading', { name: 'Sin ofertas para PS5' })).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(table().getByText('Tienda PS5 de prueba')).toBeTruthy();
+    expect(table().getByText('USD')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'EUR' } });
+    expect(table().getByText('EUR')).toBeTruthy();
     selectPlatform('PC');
     expect(table().getByText('Tienda USD de prueba')).toBeTruthy();
-    expect(table().queryByText('Steam de prueba')).toBeNull();
-    expect(screen.queryByRole('radio', { name: /Sin plataforma informada/ })).toBeNull();
+    expect(table().getByText('Steam de prueba')).toBeTruthy();
+    expect(screen.getByLabelText('Moneda')).toHaveProperty('value', 'EUR');
+    expect(screen.getByRole('radio', { name: /Sin plataforma informada/ })).toBeTruthy();
   });
 
   it('una plataforma sin ofertas no hereda los precios de otras', () => {

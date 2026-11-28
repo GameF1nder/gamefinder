@@ -1,10 +1,17 @@
+import { CurrencyProvider } from '../src/context/Currency';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as baseRender, screen, within } from '@testing-library/react';
 import LivePrices from '../src/components/LivePrices';
 import type { Game } from '../src/games';
 import { request } from '../src/services/http';
 
 vi.mock('../src/services/http', async original => ({ ...await original<typeof import('../src/services/http')>(), request: vi.fn() }));
+vi.mock('../src/services/currency', async original => ({
+  ...await original<typeof import('../src/services/currency')>(),
+  obtenerTasas: vi.fn(async () => ({ base: 'USD', tasas: { USD: 1, CLP: 1000, EUR: 0.8 }, fechas: { CLP: '2026-11-28', EUR: '2026-11-28' }, fuente: 'Frankfurter', urlFuente: 'https://frankfurter.dev/' })),
+}));
+const render = (ui: Parameters<typeof baseRender>[0]) => baseRender(ui, { wrapper: CurrencyProvider });
+beforeEach(() => localStorage.removeItem('gamefinder.moneda'));
 const game: Game = { id: 'alfa', title: 'Alfa', platforms: ['PC', 'PS5'], genres: [], price: 5000, rating: 0, reviews: 0, description: 'Prueba', offers: [{ storeId: 'local', name: 'Tienda guardada', price: 5000, currency: 'CLP', platform: 'PS5' }] };
 beforeEach(() => vi.mocked(request).mockReset());
 
@@ -15,7 +22,7 @@ it('consulta solo por acción del usuario y muestra ofertas USD de la fuente sin
   fireEvent.click(screen.getByRole('radio', { name: 'PC' }));
   const table = await screen.findByRole('table', { name: /Precios para PC/ });
   expect(within(table).getByText('USD')).toBeTruthy();
-  expect(within(table).queryByText('CLP')).toBeNull();
+  expect(within(table).getByText('CLP')).toBeTruthy();
   expect(within(table).getByRole('link', { name: /Ver oferta/ }).getAttribute('href')).toContain('cheapshark.com/redirect');
   expect(screen.queryByText('Selecciona la edición que quieres consultar')).toBeNull();
 });
@@ -99,15 +106,16 @@ it('prioriza la fuente para una misma tienda y moneda y conserva las ofertas gua
   fireEvent.click(screen.getByRole('radio', { name: 'PC' }));
   await screen.findByText('Edición consultada · Alfa');
   const table = () => within(screen.getByRole('table'));
+  fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } });
   expect(table().getByText('Steam')).toBeTruthy();
   expect(table().queryByText('steam')).toBeNull();
-  expect(table().getAllByRole('row')).toHaveLength(2);
+  expect(table().getAllByRole('row')).toHaveLength(3);
   fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'CLP' } });
   expect(table().getByText('eneba')).toBeTruthy();
-  expect(table().queryByText('Steam')).toBeNull();
+  expect(table().getByText('Steam')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: 'PS5' }));
   expect(table().getByText('Tienda guardada')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: 'PC' }));
-  expect(screen.getByLabelText('Moneda')).toHaveProperty('value', 'USD');
+  expect(screen.getByLabelText('Moneda')).toHaveProperty('value', 'CLP');
   expect(table().getByText('Steam')).toBeTruthy();
 });

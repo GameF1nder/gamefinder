@@ -1,6 +1,7 @@
+import { useCurrency } from '../context/Currency';
 import { useEffect, useId, useState } from 'react';
 import { obtenerCatalogo, obtenerJuego } from '../api';
-import { coverOf, dateLabel, money, type Game } from '../games';
+import { coverOf, dateLabel, type Game } from '../games';
 import { errorMessage } from '../services/http';
 import { Img, Icon } from '../components/common';
 import { WishButton, GameCard } from '../components/GameCard';
@@ -13,6 +14,7 @@ const tabs = ['Información', 'Reseñas'] as const;
 type Tab = typeof tabs[number];
 
 export default function GameDetail({ id, back }: { id: string; back: () => void }) {
+  const { formatPrice } = useCurrency();
   const [game, setGame] = useState<Game | null>(null), [related, setRelated] = useState<Game[]>([]), [relatedError, setRelatedError] = useState('');
   const [error, setError] = useState(''), [loading, setLoading] = useState(true), [reload, setReload] = useState(0), [tab, setTab] = useState<Tab>('Información');
   const tabId = useId();
@@ -56,7 +58,7 @@ export default function GameDetail({ id, back }: { id: string; back: () => void 
           {!!game.genres.length && <ul className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">{game.genres.map(genre => <li key={genre} className="rounded-md border border-white/10 bg-[#16365C]/80 px-3 py-1 text-[11px] text-white">{genre}</li>)}</ul>}
           <p className="mx-auto mt-3 line-clamp-2 max-w-xl whitespace-pre-line text-xs leading-5 text-white/90 sm:mx-0">{game.summary || game.description}</p>
           <button onClick={showReviews} className="mt-2 inline-flex min-h-8 flex-wrap items-center justify-center gap-2 py-1 text-xs hover:text-blue-300 sm:justify-start"><Icon name="star" filled className="size-3.5 text-yellow-400" />{game.reviews > 0 ? <><b>{game.rating.toLocaleString('es-CL', { maximumFractionDigits: 1 })}</b><span className="text-white/65">({game.reviews.toLocaleString('es-CL')} {game.reviews === 1 ? 'reseña' : 'reseñas'})</span></> : <span className="text-white/65">Sin reseñas todavía · Sé el primero en calificar</span>}</button>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:justify-start"><p className="flex flex-wrap items-baseline justify-center gap-2"><span className="text-[11px] text-white/60">Desde · CLP</span><strong className="text-3xl font-extrabold">{money(game.price)}</strong></p><WishButton game={game} variant="label" /></div>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:justify-start"><p className="flex flex-wrap items-baseline justify-center gap-2"><span className="text-[11px] text-white/60">Desde</span><strong className="text-3xl font-extrabold">{formatPrice(game.price)}</strong></p><WishButton game={game} variant="label" /></div>
         </div>
       </div>
     </section>

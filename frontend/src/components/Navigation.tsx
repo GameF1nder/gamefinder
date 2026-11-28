@@ -1,5 +1,6 @@
 import { Icon } from './common';
 import NotificationBell from './NotificationBell';
+import { CurrencyPicker } from '../context/Currency';
 import type { View, Section } from '../context/Store';
 export function Header({ view, section, query, setQuery, onSearch, go, loggedIn, name, wishCount }: { view: View; section: Section; query: string; setQuery: (s: string) => void; onSearch: () => void; go: (v: View, s?: Section) => void; loggedIn: boolean; name: string; wishCount: number }) {
   const onWish = view === 'profile' && section === 'Lista de deseados';
@@ -17,6 +18,7 @@ export function Header({ view, section, query, setQuery, onSearch, go, loggedIn,
           <button onClick={onSearch} aria-label="Buscar" className="grid size-10 place-items-center text-blue-300"><Icon name="search" className="size-4" /></button>
         </div>
         <div className="ml-auto flex items-center gap-1">
+          <CurrencyPicker label="Moneda de la página" compact />
           <button onClick={() => go('profile', 'Lista de deseados')} className="icon-button relative !hidden md:!grid" aria-label="Lista de deseados">
             <Icon name="heart" filled={wishCount > 0} />
             {wishCount > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-blue-500 px-1 text-[9px] font-bold text-white">{wishCount}</span>}

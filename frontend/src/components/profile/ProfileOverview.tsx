@@ -1,3 +1,4 @@
+import { useCurrency } from '../../context/Currency';
 import { useEffect, useState } from 'react';
 import { useStore, type Section } from '../../context/Store';
 import { recomendaciones } from '../../authApi';
@@ -32,6 +33,7 @@ function Recommendations({ edit }: { edit: () => void }) {
 }
 
 export default function ProfileOverview({ setSection }: { setSection: (section: Section) => void }) {
+  const { formatPrice } = useCurrency();
   const { user, wishlist, openGame, compareGame } = useStore();
   const { entries, available } = useComparisonHistory(user!._id);
   const recent = entries.slice(0, 3);
@@ -74,8 +76,8 @@ export default function ProfileOverview({ setSection }: { setSection: (section: 
         <div className="flex items-center justify-between gap-3"><h2 id="preferences-title" className="text-sm font-bold">Mis preferencias</h2><button onClick={() => setSection('Configuración')} aria-label="Editar mis preferencias" className="inline-flex min-h-10 items-center gap-2 text-xs font-bold text-blue-400">Editar <Icon name="arrow" className="size-3.5" /></button></div>
         <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-5 text-sm">
           <div className="col-span-2"><dt className="text-xs text-slate-400">Plataformas favoritas</dt><dd className="mt-1 font-semibold">{prefs?.plataformas?.join(' · ') || 'Sin definir'}</dd></div>
-          <div><dt className="text-xs text-slate-400">Presupuesto mínimo</dt><dd className="mt-1 font-bold">{prefs ? money(prefs.precioMin) : 'Sin definir'}</dd></div>
-          <div><dt className="text-xs text-slate-400">Presupuesto máximo</dt><dd className="mt-1 font-bold">{prefs ? money(prefs.precioMax) : 'Sin definir'}</dd></div>
+          <div><dt className="text-xs text-slate-400">Presupuesto mínimo · CLP</dt><dd className="mt-1 font-bold">{prefs ? money(prefs.precioMin) : 'Sin definir'}</dd></div>
+          <div><dt className="text-xs text-slate-400">Presupuesto máximo · CLP</dt><dd className="mt-1 font-bold">{prefs ? money(prefs.precioMax) : 'Sin definir'}</dd></div>
         </dl>
         <h3 className="mb-3 mt-6 text-xs font-bold">Géneros que te interesan</h3>
         {prefs?.generos?.length ? <ul className="flex flex-wrap gap-2">{prefs.generos.map(genre => <li key={genre} className="rounded-md border border-blue-500/30 bg-field px-3 py-1.5 text-xs font-semibold">{genre}</li>)}</ul> : <p className="text-xs leading-5 text-slate-400">Elige tus géneros en Editar para personalizar tus recomendaciones.</p>}
@@ -91,7 +93,7 @@ export default function ProfileOverview({ setSection }: { setSection: (section: 
       <div className="mb-3 flex items-center justify-between gap-3"><h2 id="wishlist-preview-title" className="text-sm font-bold">Tu lista de deseados ({new Set(wishlist).size})</h2>{wishlist.length > 0 && <button onClick={() => setSection('Lista de deseados')} className="min-h-10 text-xs font-bold text-blue-400">Ver toda la lista →</button>}</div>
       {!desired.length ? <div className="rounded-xl border border-dashed border-blue-500/30 px-5 py-7 text-center text-xs leading-5 text-slate-400">Aún no has añadido juegos. Toca el corazón de cualquier juego para guardarlo aquí.</div> : data.loading ? <p className="text-sm text-slate-400">Cargando tus juegos…</p> : data.error ? <ErrorState message={data.error} retry={data.retry} /> : <div className="grid gap-3 md:grid-cols-3">{desired.map(item => {
         const game = data.games.get(item.juegoId);
-        return game ? <article key={item.juegoId} className="relative flex min-w-0 gap-3 rounded-xl border border-blue-500/25 bg-panel p-3"><button onClick={() => openGame(game.id)} aria-label={`Ver ${game.title}`} className="shrink-0"><Img src={coverOf(game)} fallback="/cover-placeholder.svg" alt="" className="h-20 w-16 rounded-lg object-cover" /></button><div className="min-w-0 pr-6"><h3 className="break-words text-xs font-bold">{game.title}</h3><p className="mt-2 text-[11px] text-slate-400">{game.price === null ? 'Precio no disponible' : `Desde ${money(game.price)}`}</p><button onClick={() => compareGame(game)} className="mt-2 py-1 text-xs font-bold text-blue-400">Comparar precios →</button></div><WishButton game={game} className="absolute right-2 top-2" /></article> : <p key={item.juegoId} className={`${panel} text-xs text-slate-400`}>Un juego de tu lista ya no está disponible en el catálogo.</p>;
+        return game ? <article key={item.juegoId} className="relative flex min-w-0 gap-3 rounded-xl border border-blue-500/25 bg-panel p-3"><button onClick={() => openGame(game.id)} aria-label={`Ver ${game.title}`} className="shrink-0"><Img src={coverOf(game)} fallback="/cover-placeholder.svg" alt="" className="h-20 w-16 rounded-lg object-cover" /></button><div className="min-w-0 pr-6"><h3 className="break-words text-xs font-bold">{game.title}</h3><p className="mt-2 text-[11px] text-slate-400">{game.price === null ? 'Precio no disponible' : `Desde ${formatPrice(game.price)}`}</p><button onClick={() => compareGame(game)} className="mt-2 py-1 text-xs font-bold text-blue-400">Comparar precios →</button></div><WishButton game={game} className="absolute right-2 top-2" /></article> : <p key={item.juegoId} className={`${panel} text-xs text-slate-400`}>Un juego de tu lista ya no está disponible en el catálogo.</p>;
       })}</div>}
     </section>
 
