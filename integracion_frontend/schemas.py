@@ -131,6 +131,8 @@ class JuegoWrite(BaseModel):
     desarrollador: str | None = Field(default=None, max_length=200)
     fechaLanzamiento: datetime | None = None
     imagenPortada: str | None = Field(default=None, max_length=2000)
+    imagenFondo: str | None = Field(default=None, max_length=2000)
+    imagenTarjeta: str | None = Field(default=None, max_length=2000)
     generos: list[Texto] = Field(default_factory=list, max_length=50)
     plataformas: list[Texto] = Field(default_factory=list, max_length=50)
     activo: bool = True
@@ -147,7 +149,7 @@ class JuegoWrite(BaseModel):
                 unicos.append(valor)
         return unicos
 
-    @field_validator('imagenPortada')
+    @field_validator('imagenPortada', 'imagenFondo', 'imagenTarjeta')
     @classmethod
     def imagen(cls, v):
         return OfertaCreate.enlace(v)

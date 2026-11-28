@@ -33,7 +33,8 @@ describe('Conservación de datos al editar una ficha', () => {
     const payload = JSON.parse(JSON.stringify(gamePayload(draft)));
     expect(payload.requisitosSistema).toEqual({ plataforma: 'PC', minimos: { memoria: 'Memoria de prueba' } });
     expect(payload.precios).toBeUndefined();
-    expect(payload.imagenFondo).toBeUndefined();
+    expect(payload.imagenFondo).toBeNull();
+    expect(payload.imagenTarjeta).toBeNull();
   });
   it('impide retirar la plataforma de requisitos existentes', () => {
     const original = gameDraft(stored);

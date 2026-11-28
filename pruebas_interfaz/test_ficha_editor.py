@@ -20,6 +20,25 @@ def ficha():
 
 
 @pytest.mark.asyncio
+async def test_imagenes_independientes_guardadas_y_urls_validadas(env):
+    c, db, *_ = env
+    await admin(c, db)
+    imagenes = {'imagenPortada': 'https://example.com/portada.jpg',
+                'imagenTarjeta': 'https://example.com/tarjeta.jpg',
+                'imagenFondo': 'https://example.com/fondo-hd.jpg'}
+    response = await c.post('/juegos/', json={**ficha(), **imagenes})
+    assert response.status_code == 201
+    gid = response.json()['_id']
+    saved = (await c.get('/juegos/' + gid)).json()
+    assert {key: saved[key] for key in imagenes} == imagenes
+    for field in imagenes:
+        invalid = await c.put('/juegos/' + gid, json={'titulo': saved['titulo'], field: 'javascript:alert(1)'})
+        assert invalid.status_code == 422
+    unchanged = (await c.get('/juegos/' + gid)).json()
+    assert {key: unchanged[key] for key in imagenes} == imagenes
+
+
+@pytest.mark.asyncio
 async def test_crear_y_consultar_ficha_completa(env):
     c, db, *_ = env
     await admin(c, db)

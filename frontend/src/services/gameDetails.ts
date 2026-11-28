@@ -1,7 +1,7 @@
 /** Datos opcionales de la ficha. No deduce requisitos ni características de otros juegos. */
 export type RequirementSet = { sistemaOperativo?: string; procesador?: string; memoria?: string; graficos?: string; almacenamiento?: string; notas?: string };
 export type SystemRequirements = { plataforma?: string; minimos?: RequirementSet; recomendados?: RequirementSet };
-export interface ExtraGameInfoAPI { descripcionCorta?: string | null; imagenFondo?: string | null; caracteristicas?: string[] | null; requisitosSistema?: SystemRequirements | null }
+export interface ExtraGameInfoAPI { descripcionCorta?: string | null; imagenFondo?: string | null; imagenTarjeta?: string | null; caracteristicas?: string[] | null; requisitosSistema?: SystemRequirements | null }
 const fields = ['sistemaOperativo', 'procesador', 'memoria', 'graficos', 'almacenamiento', 'notas'] as const;
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 export const detailText = (value: unknown): string | undefined => typeof value === 'string' && value.trim() ? value.trim() : undefined;

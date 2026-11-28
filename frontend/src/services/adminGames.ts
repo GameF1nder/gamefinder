@@ -9,13 +9,13 @@ export const requirementFields = [
 export type RequirementDraft = Record<typeof requirementFields[number][0], string>;
 export type EditableGame = {
   _id?: string; titulo: string; descripcion?: string | null; descripcionCorta?: string | null;
-  desarrollador?: string | null; imagenPortada?: string | null; fechaLanzamiento?: string | null;
+  desarrollador?: string | null; imagenPortada?: string | null; imagenFondo?: string | null; imagenTarjeta?: string | null; fechaLanzamiento?: string | null;
   generos?: string[]; plataformas?: string[]; activo?: boolean;
   caracteristicas?: string[]; requisitosSistema?: SystemRequirements | null;
 };
 export type GameDraft = {
   titulo: string; descripcion: string; descripcionCorta: string; desarrollador: string;
-  imagenPortada: string; fechaLanzamiento: string; generos: string; plataformas: string;
+  imagenPortada: string; imagenFondo: string; imagenTarjeta: string; fechaLanzamiento: string; generos: string; plataformas: string;
   activo: boolean; caracteristicas: string; plataformaRequisitos: string;
   minimos: RequirementDraft; recomendados: RequirementDraft;
 };
@@ -27,7 +27,7 @@ export function gameDraft(game?: EditableGame): GameDraft {
   const requirements = requirementsFromAPI(game?.requisitosSistema);
   return {
     titulo: text(game?.titulo), descripcion: text(game?.descripcion), descripcionCorta: text(game?.descripcionCorta),
-    desarrollador: text(game?.desarrollador), imagenPortada: text(game?.imagenPortada),
+    desarrollador: text(game?.desarrollador), imagenPortada: text(game?.imagenPortada), imagenFondo: text(game?.imagenFondo), imagenTarjeta: text(game?.imagenTarjeta),
     fechaLanzamiento: text(game?.fechaLanzamiento).slice(0, 10),
     generos: game?.generos?.join(', ') || '', plataformas: game?.plataformas?.join(', ') || '',
     activo: game?.activo !== false, caracteristicas: featuresFromAPI(game?.caracteristicas).join('\n'),
@@ -47,10 +47,10 @@ function requirementGroup(draft: RequirementDraft): RequirementSet | undefined {
   const entries = requirementFields.flatMap(([key]) => detailText(draft[key]) ? [[key, draft[key].trim()]] : []);
   return entries.length ? Object.fromEntries(entries) : undefined;
 }
-/** PUT conserva campos no editados: jamás reenvía ofertas, imágenes de fondo o metadatos. */
+/** PUT conserva campos no editados: no reenvía ofertas ni metadatos ajenos al formulario. */
 export function gamePayload(draft: GameDraft, original?: GameDraft): EditableGame {
   const payload: EditableGame = { titulo: draft.titulo.trim() };
-  for (const key of ['descripcion', 'descripcionCorta', 'desarrollador', 'imagenPortada'] as const) {
+  for (const key of ['descripcion', 'descripcionCorta', 'desarrollador', 'imagenPortada', 'imagenFondo', 'imagenTarjeta'] as const) {
     if (!original || draft[key] !== original[key]) payload[key] = draft[key].trim() || null;
   }
   if (!original || draft.fechaLanzamiento !== original.fechaLanzamiento) {

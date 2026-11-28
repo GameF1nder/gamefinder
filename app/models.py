@@ -48,6 +48,8 @@ class Juego(MongoModel):
     fechaLanzamiento: Optional[datetime] = None
     desarrollador: Optional[str] = None
     imagenPortada: Optional[str] = None
+    imagenFondo: Optional[str] = None
+    imagenTarjeta: Optional[str] = None
     generos: list[str] = Field(default_factory=list)
     plataformas: list[str] = Field(default_factory=list)
     precios: list[PrecioTienda] = Field(default_factory=list)
