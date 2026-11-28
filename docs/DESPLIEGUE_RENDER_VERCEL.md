@@ -131,6 +131,16 @@ La primera construcción local necesitó la CA del proxy del entorno, montada co
 
 Para la revisión final desde el navegador, comprobar la persistencia de deseados después de cerrar e iniciar sesión, las reseñas propias, la edición del perfil y la visualización móvil.
 
+## Preparación pública para cuentas MySQL: 28 de noviembre de 2026
+
+Se guardó explícitamente `USERS_STORE=mongo` en `gamefinder-api-uo0o`, sin reemplazar las demás variables. Render inició el despliegue `dep-dc5j0dt6e07s73av4p1g` del commit `9d3fc07a1f4449e6326f4dfa756118991d619463` de `GameF1nder/gamefinder/main`. Se verificó su estado final `live`.
+
+Comprobaciones públicas realizadas sin escrituras: `/interfaz/health/db` devolvió MongoDB conectado; `/interfaz/health/usuarios` indicó `mongo` conectado; el catálogo respondió 200 con 20 juegos activos y una ficha solicitada; el perfil sin sesión devolvió 401. No se copiaron cuentas a Railway ni se activó MySQL. Los despliegues automáticos siguen desactivados.
+
+Para preparar el certificado SQL, Render permite guardar un archivo secreto `railway-ca.pem`, accesible como `/etc/secrets/railway-ca.pem`. Su contenido debe ser la CA pública comprobada del servicio MySQL, nunca `ca-key.pem` ni `server-key.pem`. La [documentación oficial de Docker en Render](https://render.com/docs/docker-secrets#accessing-secret-files-at-runtime) indica el grupo 1000 para lectura de archivos secretos. El ajuste de Docker añade ese grupo al usuario existente UID 10001 y conserva la ejecución sin privilegios; se verificó en un contenedor que ese usuario puede leer un archivo sintético 0640 de root/grupo 1000. Ese ajuste necesita su propio merge y despliegue antes de activar SQL.
+
+La configuración SQL y el archivo CA deben quedar preparados antes de pausar escrituras y seguir [el respaldo y la copia](RESPALDO_CUENTAS.md). Guardar variables no equivale a activarlas: verificar después del despliegue correspondiente y conservar `USERS_STORE=mongo` hasta completar la copia.
+
 ## Referencias oficiales
 
 - [Configuración de Blueprints de Render](https://render.com/docs/blueprint-spec).

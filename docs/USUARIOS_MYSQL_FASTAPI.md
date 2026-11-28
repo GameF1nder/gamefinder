@@ -47,7 +47,7 @@ MYSQL_TLS_SERVER_NAME=MySQL_Server_8.4.13_Auto_Generated_Server_Certificate
 
 El nombre anterior es el que el usuario comprobó en este certificado concreto; verificar nuevamente si se recrea el servicio. La CA debe proceder de Railway autenticado. En Render usar una ruta absoluta hacia un archivo secreto montado con la CA y una cuenta MySQL de aplicación limitada al esquema. No usar `MYSQL_URL` interno de Railway desde Render. Ninguna variable MySQL debe llegar a Vercel, código React ni variables `VITE_*`. No publicar `.env.mysql` ni claves privadas.
 
-El contenedor incorpora los módulos SQL y sus dependencias; `.dockerignore` permite únicamente código y excluye archivos `.env`, cachés y bytecode. No monta pruebas ni endpoints `__tests__` en producción.
+El contenedor incorpora los módulos SQL y sus dependencias; `.dockerignore` permite únicamente código y excluye archivos `.env`, cachés y bytecode. No monta pruebas ni endpoints `__tests__` en producción. El proceso mantiene el usuario sin privilegios `gamefinder` (UID 10001) y pertenece también al grupo 1000 que Render documenta para leer archivos secretos montados; no cambia esos archivos a permisos públicos ni ejecuta la API como root.
 
 ## Verificar y ejecutar
 

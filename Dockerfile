@@ -12,7 +12,9 @@ WORKDIR /srv/gamefinder
 
 COPY requirements-interfaz.lock.txt ./
 RUN python -m pip install --no-cache-dir -r requirements-interfaz.lock.txt \
-    && useradd --create-home --uid 10001 --user-group gamefinder
+    && useradd --create-home --uid 10001 --user-group gamefinder \
+    && (getent group 1000 >/dev/null || groupadd --gid 1000 render-secrets) \
+    && usermod --append --groups 1000 gamefinder
 
 COPY --chown=gamefinder:gamefinder app/ ./app/
 COPY --chown=gamefinder:gamefinder integracion_frontend/ ./integracion_frontend/
