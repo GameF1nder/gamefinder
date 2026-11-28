@@ -2,7 +2,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "trailingSlash": false,
   "rewrites": [
+    { "source": "/api/tiendas", "destination": "https://gamefinder-api-uo0o.onrender.com/interfaz/tiendas/" },
+    { "source": "/api/usuarios", "destination": "https://gamefinder-api-uo0o.onrender.com/interfaz/usuarios/" },
+    { "source": "/api/juegos", "destination": "https://gamefinder-api-uo0o.onrender.com/interfaz/juegos/" },
+    { "source": "/api/calificaciones", "destination": "https://gamefinder-api-uo0o.onrender.com/interfaz/calificaciones/" },
     { "source": "/api/:path*", "destination": "https://gamefinder-api-uo0o.onrender.com/interfaz/:path*" },
     { "source": "/:path*", "destination": "/index.html" }
   ],
