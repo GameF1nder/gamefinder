@@ -15,7 +15,7 @@ from integracion_frontend.database import comprobar_mongo, crear_indices, db, cl
 from integracion_frontend.limiter import limiter
 from integracion_frontend.security import origen_permitido
 from integracion_frontend.services.diagnostico import explicar_error_mongo
-from integracion_frontend.routers import juegos, usuarios, tiendas, calificaciones, admin
+from integracion_frontend.routers import juegos, usuarios, tiendas, calificaciones, admin, monedas
 
 logger = logging.getLogger('gamefinder')
 
@@ -50,7 +50,7 @@ async def error_interno(request: Request, error):
     logger.error('API error=%s referencia=%s', type(error).__name__, error_id)
     return JSONResponse(status_code=500, content={'detail': 'Ocurrió un error inesperado. Intenta nuevamente.', 'referencia': error_id})
 
-for router in (juegos.router, usuarios.router, tiendas.router, calificaciones.router, admin.router):
+for router in (juegos.router, usuarios.router, tiendas.router, calificaciones.router, admin.router, monedas.router):
     app.include_router(router)
 
 @app.get('/')
