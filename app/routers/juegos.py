@@ -12,6 +12,8 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
 from app.database import get_db
+from app.personas import personas
+from integracion_frontend.services.catalogo import agregar_promedios
 from app.security import get_current_user, get_admin
 from integracion_frontend.services.calificaciones import crear, listar
 
@@ -95,24 +97,8 @@ async def listar_juegos(
     limit: int = Query(100, ge=1, le=100),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
-    pipeline = [
-        {"$match": {"activo": {"$ne": False}}},
-        {"$sort": {"_id": 1}},
-        {"$skip": skip},
-        {"$limit": limit},
-        {"$lookup": {
-            "from": "calificaciones", "localField": "_id",
-            "foreignField": "juegoId", "as": "calificaciones",
-        }},
-        solo_visibles("calificaciones"),
-        {"$addFields": {
-            "promedioCalificaciones": {"$ifNull": [{"$avg": "$calificaciones.puntaje"}, 0]},
-            "totalCalificaciones": {"$size": "$calificaciones"},
-        }},
-        {"$project": {"calificaciones": 0}},
-    ]
-    juegos = await db.juegos.aggregate(pipeline).to_list(length=limit)
-    return preparar_json(juegos)
+    juegos = await db.juegos.find({"activo": {"$ne": False}}).sort('_id', 1).skip(skip).limit(limit).to_list(length=limit)
+    return await agregar_promedios(db, juegos)
 
 
 @router.get("/buscar")
@@ -126,22 +112,12 @@ async def buscar_juegos(q: str, db: AsyncIOMotorDatabase = Depends(get_db)):
 # Ruta estática ANTES de /{id_juego}.
 @router.get("/estadisticas/calificaciones")
 async def estadisticas_juegos(db: AsyncIOMotorDatabase = Depends(get_db)):
-    pipeline = [
-        {"$match": {"activo": {"$ne": False}}},
-        {"$lookup": {
-            "from": "calificaciones", "localField": "_id",
-            "foreignField": "juegoId", "as": "resenas"
-        }},
-        solo_visibles("resenas"),
-        {"$project": {
-            "titulo": 1,
-            "total_reseñas": {"$size": "$resenas"},
-            "promedio_puntaje": {"$avg": "$resenas.puntaje"},
-        }},
-        {"$match": {"total_reseñas": {"$gt": 0}}},
-        {"$sort": {"promedio_puntaje": -1}},
-    ]
-    return preparar_json(await db.juegos.aggregate(pipeline).to_list(length=100))
+    stats = await personas(db).review_stats()
+    ids = [r['_id'] for r in stats]
+    games = {g['_id']: g async for g in db.juegos.find({'_id': {'$in': ids}, 'activo': {'$ne': False}}, {'titulo': 1})}
+    rows = [{'_id':r['_id'], 'titulo':games[r['_id']].get('titulo'),
+             'total_reseñas':r['total'], 'promedio_puntaje':r['promedio']} for r in stats if r['_id'] in games][:100]
+    return preparar_json(rows)
 
 
 @router.get("/{id_juego}")
@@ -314,12 +290,8 @@ async def eliminar_juego(
     juego = await db.juegos.find_one({"_id": oid})
     if juego is None:
         raise HTTPException(status_code=404, detail="Juego no encontrado")
-    # Las operaciones de limpieza no son transaccionales.
-    await db.calificaciones.delete_many({"juegoId": oid})
-    await db.usuarios.update_many(
-        {"listaDeseados.juegoId": oid},
-        {"$pull": {"listaDeseados": {"juegoId": oid}}}
-    )
+    # La limpieza SQL es transaccional; no existe una transacción entre motores.
+    await personas(db).remove_game_links(oid)
     await db.juegos.delete_one({"_id": oid})
     return {"mensaje": "Juego eliminado exitosamente", "juegoId": id_juego}
 

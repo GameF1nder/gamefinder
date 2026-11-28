@@ -15,6 +15,7 @@ from integracion_frontend.services.common import publico
 from starlette.concurrency import run_in_threadpool
 
 from app.limiter import limiter
+from app.personas import personas, StoreConflict
 
 router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 
@@ -53,7 +54,7 @@ async def listar_usuarios(
     db: AsyncIOMotorDatabase = Depends(get_db),
     usuario_actual: dict = Depends(get_admin),
 ):
-    usuarios = await db.usuarios.find().skip(skip).limit(limit).to_list(length=limit)
+    usuarios = await personas(db).users(skip, limit)
     return [publico(u) for u in usuarios]
 
 
@@ -67,9 +68,7 @@ async def login_usuario(
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
     # 1. Buscar usuario
-    usuario = await db.usuarios.find_one({
-        "correo": credenciales.correo, "activo": {"$ne": False}
-    })
+    usuario = await personas(db).user_email(credenciales.correo, active=True)
 
     if not usuario:
         raise HTTPException(
@@ -109,7 +108,7 @@ async def login_usuario(
 
 @router.post("/logout")
 async def cerrar_sesion(response: Response, db=Depends(get_db), usuario_actual=Depends(get_current_user)):
-    await db.sesiones.delete_one({"_id": usuario_actual["_sessionId"]})
+    await personas(db).revoke_session(usuario_actual["_sessionId"])
     response.delete_cookie(config.COOKIE_NAME, path="/", httponly=True,
                            secure=config.COOKIE_SECURE, samesite=config.COOKIE_SAMESITE)
     return {"mensaje": "Sesión cerrada"}
@@ -121,7 +120,7 @@ async def crear_usuario(request: Request, datos: UsuarioCreate, db: AsyncIOMotor
     """Conserva la entrada contrasenaHash que ya usa el proyecto."""
     if not datos.contrasenaHash.startswith(("$2a$", "$2b$", "$2y$")):
         raise HTTPException(status_code=400, detail="contrasenaHash debe ser un hash bcrypt")
-    if await db.usuarios.find_one({"correo": datos.correo}):
+    if await personas(db).user_email(datos.correo):
         raise HTTPException(status_code=409, detail="El correo ya está registrado")
     documento = {
         "nombre": datos.nombre, "correo": datos.correo,
@@ -130,15 +129,17 @@ async def crear_usuario(request: Request, datos: UsuarioCreate, db: AsyncIOMotor
         "preferencias": datos.preferencias.model_dump() if datos.preferencias else None,
         "listaDeseados": [], "rol": "usuario", "activo": True,
     }
-    resultado = await db.usuarios.insert_one(documento)
-    return publico(await db.usuarios.find_one({"_id": resultado.inserted_id}))
+    try:
+        return publico(await personas(db).create_user(documento))
+    except StoreConflict:
+        raise HTTPException(409, "El correo ya está registrado")
 
 
 @router.get("/{usuario_id}")
 async def obtener_usuario_por_id(usuario_id: str, db: AsyncIOMotorDatabase = Depends(get_db),
                                  usuario_actual=Depends(get_current_user)):
     propietario_o_admin(usuario_id, usuario_actual)
-    usuario = await db.usuarios.find_one({"_id": validar_id(usuario_id)})
+    usuario = await personas(db).user(validar_id(usuario_id))
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return publico(usuario)
@@ -152,17 +153,12 @@ async def agregar_a_deseados(
 ):
     propietario(usuario_id, usuario_actual)
     usuario_oid, juego_oid = validar_id(usuario_id), validar_id(juego_id)
-    if not await db.usuarios.find_one({"_id": usuario_oid}):
+    if not await personas(db).user(usuario_oid):
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if not await db.juegos.find_one({"_id": juego_oid, "activo": {"$ne": False}}):
         raise HTTPException(status_code=404, detail="Juego no encontrado")
-    resultado = await db.usuarios.update_one(
-        {"_id": usuario_oid, "listaDeseados.juegoId": {"$ne": juego_oid}},
-        {"$push": {"listaDeseados": {
-            "juegoId": juego_oid, "fechaAgregado": datetime.now(timezone.utc),
-        }}},
-    )
-    if resultado.modified_count == 0:
+    added = await personas(db).add_desired(usuario_oid, juego_oid, datetime.now(timezone.utc))
+    if not added:
         raise HTTPException(status_code=409, detail="El juego ya está en deseados")
     return {"mensaje": "Juego agregado a deseados exitosamente"}
 
@@ -175,12 +171,10 @@ async def eliminar_de_deseados(
 ):
     propietario(usuario_id, usuario_actual)
     usuario_oid, juego_oid = validar_id(usuario_id), validar_id(juego_id)
-    resultado = await db.usuarios.update_one(
-        {"_id": usuario_oid}, {"$pull": {"listaDeseados": {"juegoId": juego_oid}}},
-    )
-    if resultado.matched_count == 0:
+    exists, removed = await personas(db).remove_desired(usuario_oid, juego_oid)
+    if not exists:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    if resultado.modified_count == 0:
+    if not removed:
         raise HTTPException(status_code=404, detail="El juego no está en deseados")
     return {"mensaje": "Juego eliminado de deseados exitosamente"}
 
@@ -190,24 +184,14 @@ async def obtener_lista_deseados(usuario_id: str, db: AsyncIOMotorDatabase = Dep
                                 usuario_actual=Depends(get_current_user)):
     propietario(usuario_id, usuario_actual)
     oid = validar_id(usuario_id)
-    usuario = await db.usuarios.find_one({"_id": oid})
+    usuario = await personas(db).user(oid)
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    pipeline = [
-        {"$match": {"_id": oid}},
-        {"$unwind": "$listaDeseados"},
-        {"$lookup": {
-            "from": "juegos", "localField": "listaDeseados.juegoId",
-            "foreignField": "_id", "as": "juego",
-        }},
-        {"$unwind": "$juego"},
-        {"$project": {
-            "_id": 0, "juegoId": {"$toString": "$juego._id"},
-            "titulo": "$juego.titulo", "fechaAgregado": "$listaDeseados.fechaAgregado",
-        }},
-        {"$sort": {"fechaAgregado": -1}},
-    ]
-    deseados = await db.usuarios.aggregate(pipeline).to_list(length=100)
+    desired = usuario.get("listaDeseados", [])
+    games = await db.juegos.find({'_id': {'$in': [d['juegoId'] for d in desired]}}, {'titulo': 1}).to_list(length=len(desired)) if desired else []
+    titles = {g['_id']: g['titulo'] for g in games}
+    deseados = sorted([dict(d, titulo=titles[d['juegoId']]) for d in desired if d['juegoId'] in titles],
+                      key=lambda d: str(d.get('fechaAgregado') or ''), reverse=True)[:100]
     return serializar({
         "usuarioId": usuario_id, "nombre": usuario["nombre"],
         "totalDeseados": len(deseados), "listaDeseados": deseados,
@@ -218,7 +202,7 @@ async def obtener_lista_deseados(usuario_id: str, db: AsyncIOMotorDatabase = Dep
 async def obtener_recomendaciones(usuario_id: str, db: AsyncIOMotorDatabase = Depends(get_db),
                                  usuario_actual=Depends(get_current_user)):
     propietario(usuario_id, usuario_actual)
-    usuario = await db.usuarios.find_one({"_id": validar_id(usuario_id)})
+    usuario = await personas(db).user(validar_id(usuario_id))
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     preferencias = usuario.get("preferencias")
@@ -249,10 +233,7 @@ async def eliminar_usuario(
 ):
     propietario(usuario_id, usuario_actual)
     oid = validar_id(usuario_id)
-    if not await db.usuarios.find_one({"_id": oid}):
+    if not await personas(db).user(oid):
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    # Sin transacciones: las eliminaciones son operaciones independientes.
-    await db.calificaciones.delete_many({"usuarioId": oid})
-    await db.usuarios.delete_one({"_id": oid})
-    await db.sesiones.delete_many({"usuarioId": oid})
+    await personas(db).delete_user(oid)
     return {"mensaje": "Usuario eliminado exitosamente", "usuarioId": usuario_id}

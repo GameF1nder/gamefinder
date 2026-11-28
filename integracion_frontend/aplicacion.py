@@ -1,7 +1,7 @@
 """Contrato del frontend integrado bajo /interfaz; no sustituye los routers del equipo."""
 import logging
 import uuid
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.exceptions import RequestValidationError
 from integracion_frontend.validation import error_validacion
 from fastapi.responses import JSONResponse
@@ -11,15 +11,18 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from integracion_frontend import config
-from integracion_frontend.database import comprobar_mongo, crear_indices, db, client
+from integracion_frontend.database import comprobar_mongo, crear_indices, db, client, get_db
 from integracion_frontend.limiter import limiter
 from integracion_frontend.security import origen_permitido
 from integracion_frontend.services.diagnostico import explicar_error_mongo
 from integracion_frontend.routers import juegos, usuarios, tiendas, calificaciones, admin, monedas
+from app.personas import personas, backend
+from app.personas.http import register_handlers, storage_lifespan
 
 logger = logging.getLogger('gamefinder')
 
-app = FastAPI(title='API GameFinder', version='2.0.0', description='Catálogo, precios, cuentas y reseñas. Cookie HttpOnly o Bearer; escrituras con cookie requieren Origin autorizado.')
+app = FastAPI(title='API GameFinder', version='2.0.0', lifespan=storage_lifespan, description='Catálogo, precios, cuentas y reseñas. Cookie HttpOnly o Bearer; escrituras con cookie requieren Origin autorizado.')
+register_handlers(app)
 app.state.limiter = limiter
 app.add_exception_handler(RequestValidationError, error_validacion)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -63,6 +66,16 @@ async def salud_db():
         await comprobar_mongo()
     except (PyMongoError, HTTPException):
         raise HTTPException(503, 'MongoDB no disponible; revisa la configuración del servidor')
-    return {'api': 'ok', 'mongodb': 'conectado'}
+    result = {'api': 'ok', 'mongodb': 'conectado'}
+    if backend() == 'mysql':
+        await personas(None).health()
+        result.update(mysql='conectado', usuarios_store='mysql')
+    return result
+
+
+@app.get('/health/usuarios', tags=['Diagnóstico'])
+async def salud_cuentas(db=Depends(get_db)):
+    await personas(db).health()
+    return {'usuarios_store': backend(), 'estado':'conectado'}
 
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_credentials=True, allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allow_headers=['Content-Type', 'Authorization'])

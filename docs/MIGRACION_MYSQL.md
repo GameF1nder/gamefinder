@@ -1,6 +1,6 @@
 # Preparación de usuarios en MySQL y catálogo en MongoDB
 
-Esta etapa añade el esquema, un migrador explícito y pruebas con MySQL real. **FastAPI todavía consulta MongoDB para usuarios.** Existe un servicio MySQL de Railway aportado por el usuario; estos cambios no crean servicios, copian cuentas reales ni cambian producción. La integración de los repositorios SQL con ambas APIs es una etapa posterior; cambiar solamente una URL no realiza esa integración.
+Esta etapa añade el esquema, un migrador explícito y pruebas con MySQL real. FastAPI conserva MongoDB para usuarios por defecto y ya admite [repositorios SQL opcionales en ambas APIs](USUARIOS_MYSQL_FASTAPI.md) con `USERS_STORE=mysql`. Existe un servicio MySQL de Railway aportado por el usuario; estos cambios no crean servicios, copian cuentas reales ni cambian producción. La copia de cuentas y activación pública siguen pendientes; cambiar solamente una URL no realiza ese proceso.
 
 ## Distribución de datos
 
@@ -94,7 +94,7 @@ Sin la configuración local, las pruebas que requieren MySQL se omiten: eso no e
 
 ## Siguiente etapa
 
-Implementar repositorios SQL para registro, autenticación, perfiles, permisos, preferencias, deseados, calificaciones, sesiones y auditoría; adaptar ambos contratos FastAPI sin cambiar sus consumidores. Resolver la combinación del catálogo MongoDB con promedios y recomendaciones SQL. Añadir vencimiento y limpieza de sesiones (MySQL no tiene el TTL de MongoDB). Ejecutar pruebas completas React → FastAPI → MySQL/MongoDB y verificar restauración de respaldos. Solo entonces revisar el cambio de producción con el usuario.
+Los repositorios de ambos contratos y los recorridos React/HTTP con MySQL local ya están implementados y probados; consulta [la integración FastAPI](USUARIOS_MYSQL_FASTAPI.md). Queda verificar respaldos/restauración, auditar y copiar cuentas reales durante una ventana de mantenimiento, comprobar Railway junto a Atlas y activar el almacenamiento SQL en producción con sus secretos. La preparación del esquema por sí sola no ejecuta esos pasos.
 
 ## Adaptación de las cinco tablas existentes de Railway
 
@@ -120,4 +120,4 @@ Usar esta segunda opción en lugar de `--crear-esquema` cuando están presentes 
 
 `--aplicar` reconoce ambos perfiles por su huella. **Sigue exigiendo todas las tablas de datos vacías**, incluidos géneros; no hace merge ni reemplaza usuarios del destino. Si existen datos, solo se puede preparar la estructura y luego diseñar una reconciliación explícita; no vaciar las tablas para forzar la importación. Para el perfil Railway, valida nombres de hasta 100 caracteres, fechas presentes con precisión de milisegundos e importes representables exactamente en `DECIMAL(10,2)`. Rechaza cualquier pérdida de precisión. La collation existente considera equivalentes ciertas variantes de mayúsculas y acentos: si dos correos o géneros entran en conflicto, la transacción revierte sin fusionarlos ni inventar nombres.
 
-La API continúa usando MongoDB para las cuentas después de esta preparación. No se cambian variables de Render, el servicio `gamefinder` de Railway ni despliegues al ejecutar el preparador o fusionar su PR. Falta la implementación y verificación de los repositorios SQL descrita en la etapa siguiente.
+La API continúa usando MongoDB para las cuentas después de esta preparación si no se activa explícitamente `USERS_STORE=mysql`. No se cambian variables de Render, el servicio `gamefinder` de Railway ni despliegues al ejecutar el preparador. Los repositorios SQL ya están implementados; la copia de cuentas y el cambio público siguen pendientes según [el procedimiento FastAPI](USUARIOS_MYSQL_FASTAPI.md).

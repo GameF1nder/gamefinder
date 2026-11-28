@@ -16,6 +16,7 @@ RUN python -m pip install --no-cache-dir -r requirements-interfaz.lock.txt \
 
 COPY --chown=gamefinder:gamefinder app/ ./app/
 COPY --chown=gamefinder:gamefinder integracion_frontend/ ./integracion_frontend/
+COPY --chown=gamefinder:gamefinder mysql/ ./mysql/
 COPY --chown=gamefinder:gamefinder main.py main_interfaz.py ./
 
 USER gamefinder

@@ -1,4 +1,5 @@
 """Ofertas independientes por tienda, plataforma y moneda, sin inferir asociaciones."""
+from app.personas import personas
 import math
 from datetime import datetime, timezone
 from bson import ObjectId, Decimal128
@@ -7,7 +8,7 @@ from integracion_frontend.services.common import validar_id, minimo_clp, seriali
 
 
 async def auditar(db, actual, accion, recurso):
-    await db.registros.insert_one({'usuarioId': actual['_id'], 'accion': accion, 'recurso': recurso, 'fecha': datetime.now(timezone.utc)})
+    await personas(db).audit({'usuarioId': actual['_id'], 'accion': accion, 'recurso': recurso, 'fecha': datetime.now(timezone.utc)})
 
 
 def validar_selector(plataforma, sin_plataforma):

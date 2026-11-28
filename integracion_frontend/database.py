@@ -7,6 +7,7 @@ from pymongo.errors import PyMongoError
 from app.database import client, db, get_db
 from integracion_frontend.services.diagnostico import explicar_error_mongo
 from integracion_frontend.services.indices import asegurar_indice
+from app.personas import backend
 
 async def comprobar_mongo():
     if client is None:
@@ -26,6 +27,8 @@ async def crear_indices(database):
         ('juegos', 'plataformas', {}),
     ]
     for coleccion, campos, opciones in indices:
+        if backend() == 'mysql' and coleccion in ('usuarios', 'calificaciones', 'sesiones', 'registros'):
+            continue
         try:
             await asegurar_indice(database[coleccion], campos, **opciones)
         except PyMongoError as error:

@@ -1,6 +1,3 @@
-# Herramientas de migración. Dependencias separadas de la API publicada.
+# Herramientas de migración. Reutilizan las dependencias del backend.
 -r requirements-interfaz.lock.txt
-PyMySQL[rsa]==1.2.4
-cryptography==50.0.2
-cffi==2.1.1
-pycparser==3.12
+# PyMySQL y sus dependencias ahora forman parte del backend de producción.
