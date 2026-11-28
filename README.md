@@ -4,7 +4,7 @@ Las cuentas de producción ya utilizan MySQL en Railway, con `USERS_STORE=mysql`
 
 GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render**, MongoDB Atlas para catálogo y MySQL en Railway para cuentas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md).
 
-La ficha permite consultar precios reales de PC mediante CheapShark, cuya moneda original es USD. El selector de la página permite visualizar precios en CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [cobertura, uso y pruebas de la fuente](docs/PRECIOS_REALES.md).
+La comparación usa exclusivamente precios simulados guardados en MongoDB, separados por tienda y plataforma. No consulta proveedores de precios de videojuegos. Permite visualizar CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [generación y límites de la simulación](docs/PRECIOS_SIMULADOS.md).
 
 GameFinder es una plataforma web de búsqueda, comparación de precios y recomendación personalizada de videojuegos. Esta aplicación centraliza en una sola vista la ficha de cada juego y sus precios vigentes en múltiples tiendas digitales asociadas, resolviendo la dispersión de información en el mercado.  
 
