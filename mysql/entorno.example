@@ -6,6 +6,8 @@ MYSQL_PASSWORD=
 MYSQL_DATABASE=gamefinder
 MYSQL_TLS=required
 MYSQL_SSL_CA=
+# Solo con CA privada y nombre obtenido del certificado desde Railway.
+MYSQL_TLS_SERVER_NAME=
 # Railway proporciona MYSQL_PUBLIC_URL para conexiones externas.
 # MYSQL_PUBLIC_URL=
 MONGODB_URI=

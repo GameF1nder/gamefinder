@@ -135,6 +135,25 @@ def test_conexion_externa_exige_tls(monkeypatch):
         conectar({**config, 'MYSQL_TLS': 'disabled'})
 
 
+def test_mysql_real_con_ca_privada_e_identidad_explicita(sql):
+    ca = os.getenv('MYSQL_TEST_SSL_CA')
+    name = os.getenv('MYSQL_TEST_TLS_SERVER_NAME')
+    if not ca or not name:
+        pytest.skip('Se requiere CA local y nombre del certificado para verificar TLS real')
+    values = dict(dotenv_values(os.environ['MYSQL_TEST_ENV']))
+    database = sql.db.decode() if isinstance(sql.db, bytes) else sql.db
+    connection = conectar({**values, 'MYSQL_DATABASE': database, 'MYSQL_TLS': 'required',
+                          'MYSQL_SSL_CA': ca, 'MYSQL_TLS_SERVER_NAME': name})
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_cipher'")
+            assert cursor.fetchone()['Value']
+            cursor.execute('SELECT DATABASE() AS base')
+            assert cursor.fetchone()['base'] == database
+    finally:
+        connection.close()
+
+
 def test_cli_audita_por_defecto_sin_conectar_a_mysql(source, monkeypatch, capsys):
     from scripts import migrar_usuarios_mysql as cli
     monkeypatch.setattr('sys.argv', ['migrar_usuarios_mysql'])

@@ -22,6 +22,29 @@ Los identificadores originales se conservan como cadenas de 24 caracteres. `jueg
 
 El cliente exige TLS con verificación del certificado y del nombre del servidor. Si Railway requiere una CA particular, configurar `MYSQL_SSL_CA`. Si el servicio no ofrece TLS verificable, resolver ese requisito antes de transferir datos; no desactivar la verificación para un servidor remoto. `MYSQL_TLS=disabled` se permite únicamente en loopback para pruebas.
 
+### Certificado MySQL detrás del proxy público de Railway
+
+En este servicio, el certificado de MySQL fue generado automáticamente y el usuario comprobó su identidad desde la consola de Railway:
+
+```text
+subject=CN=MySQL_Server_8.4.13_Auto_Generated_Server_Certificate
+No extensions in certificate
+```
+
+El nombre del certificado difiere del proxy TCP `shortline.proxy.rlwy.net`. Añadir la CA resuelve la confianza de la cadena, pero no ese desacuerdo de identidad. El cliente admite separar explícitamente el destino TCP y la identidad TLS, **únicamente con una CA privada configurada**:
+
+```dotenv
+MYSQL_TLS=required
+MYSQL_SSL_CA=certificados/railway-ca.pem
+MYSQL_TLS_SERVER_NAME=MySQL_Server_8.4.13_Auto_Generated_Server_Certificate
+```
+
+La URL pública continúa indicando el proxy real. El contexto TLS exige TLS 1.2 o posterior, firma bajo esa CA e identidad coincidente con el nombre explícito; no desactiva la comprobación del certificado ni del nombre. Para este certificado sin SAN, Python usa el Common Name. El contexto se pasa directamente a PyMySQL, sin los argumentos alternativos que harían que el controlador lo reemplazara.
+
+Obtener CA e identidad desde la consola autenticada de Railway; nunca deducir automáticamente una identidad confiable del certificado presentado por una conexión sin verificar. El archivo `ca.pem` es público y es distinto de `ca-key.pem`/`server-key.pem`, que son privados y no deben copiarse al proyecto. El cliente carga solamente esa CA en el contexto de identidad explícita, sin ampliar la confianza a las CA del sistema. Si se recrea MySQL o cambia su CA/certificado, comprobar nuevamente estos valores; la conexión debe fallar ante una identidad o CA diferentes.
+
+Esta opción también sirve en el backend de producción con la CA montada como archivo privado y su ruta configurada mediante secretos. No trasladar la URL MySQL a Vercel ni a variables `VITE_*`. No se aplicaron cambios de producción como parte de esta corrección.
+
 ## Configuración y auditoría
 
 Todos estos comandos corresponden a la **terminal del BACKEND**, en la raíz del repositorio, donde están `main_interfaz.py` y los archivos de requisitos. No corresponden a `frontend/`.
