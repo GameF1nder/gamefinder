@@ -32,7 +32,7 @@ export default function LoginModal({reason, onConfirm, onClose}: {reason: string
     catch(e) {setError(errorMessage(e));} finally {setBusy(false);}
   }
   return <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
-    <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="auth-title" className="w-full max-w-sm rounded-2xl border border-blue-500/30 bg-panel p-6 shadow-2xl">
+    <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="auth-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-blue-500/30 bg-panel p-6 shadow-2xl">
       <Icon name="lock" className="mx-auto size-10 text-blue-400"/><h2 id="auth-title" className="mt-4 text-center text-xl font-extrabold">{mode==='login'?'Iniciar sesión':'Crear cuenta'}</h2><p className="mt-2 text-center text-sm text-slate-400">{reason}</p>
       <form onSubmit={submit} className="mt-5 space-y-4">
         {mode==='register'&&<label className="block text-sm">Nombre<input autoComplete="name" required minLength={2} maxLength={80} value={nombre} onChange={e=>setNombre(e.target.value)} className={fieldCls}/></label>}

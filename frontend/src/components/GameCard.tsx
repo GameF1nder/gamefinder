@@ -1,7 +1,7 @@
 import { useCurrency } from '../context/Currency';
 import { Icon, Img } from './common';
 import { useStore } from '../context/Store';
-import { coverOf, storesOf, type Game } from '../games';
+import { cardOf, coverOf, storesOf, type Game } from '../games';
 export function WishButton({ game, className = '', variant = 'icon' }: { game: Game; className?: string; variant?: 'icon' | 'label' }) {
   const { wishlist, toggleWish, pendingWish } = useStore();
   const on = wishlist.includes(game.id);
@@ -19,7 +19,7 @@ export function GameCard({ game, horizontal = false }: { game: Game; horizontal?
   return (
     <article className={`group overflow-hidden rounded-xl border border-blue-500/30 bg-card transition hover:-translate-y-0.5 hover:border-blue-400/70 flex ${horizontal ? '' : 'flex-col'}`}>
       <div className={`relative cursor-pointer overflow-hidden ${horizontal ? 'grid w-[42%] shrink-0 place-items-center bg-black' : 'aspect-[460/215] shrink-0 bg-black'}`}>
-        <button onClick={() => openGame(game.id)} aria-label={`Ver ${game.title}`} className="block size-full"><Img src={game.backgroundUrl || coverOf(game)} fallback="/cover-placeholder.svg" alt={game.title} className="size-full object-contain object-center" /></button>
+        <button onClick={() => openGame(game.id)} aria-label={`Ver ${game.title}`} className="block size-full"><Img src={cardOf(game)} fallback="/cover-placeholder.svg" alt={game.title} className="size-full object-scale-down object-center" /></button>
         <WishButton game={game} className="absolute right-2 top-2" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-3">

@@ -18,7 +18,7 @@ export function ComparisonList({ entries, games }: { entries: Comparison[]; game
     const game = games.get(entry.gameId);
     return <li key={entry.gameId}>
       <button disabled={!game} onClick={() => openGame(entry.gameId)} className="group flex w-full items-center gap-3 rounded-lg p-2 text-right transition hover:bg-blue-500/10 disabled:cursor-default">
-        <Img src={game ? coverOf(game) : '/cover-placeholder.svg'} fallback="/cover-placeholder.svg" alt="" className="h-12 w-20 shrink-0 rounded-md bg-field object-contain" />
+        <Img src={game ? coverOf(game) : '/cover-placeholder.svg'} fallback="/cover-placeholder.svg" alt="" className="h-12 w-20 shrink-0 rounded-md bg-field object-scale-down" />
         <span className="ml-auto min-w-0 pl-4 text-right"><span className="block text-xs text-slate-400">Comparaste precios de</span><b className="mt-0.5 block break-words text-sm group-hover:text-blue-400">{game?.title || 'Videojuego no disponible'}</b><time dateTime={entry.comparedAt} className="mt-1 block text-[11px] text-slate-400">{comparedDate(entry.comparedAt)}</time></span>
         {game && <Icon name="arrow" className="size-4 shrink-0 text-blue-400" />}
       </button>

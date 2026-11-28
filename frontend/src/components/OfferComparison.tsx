@@ -16,7 +16,7 @@ function platformKey(name: string): PlatformKey | undefined {
 
 function StoreBadge({ name }: { name: string }) {
   const colors: Record<string, string> = { steam: '#147ca5', eneba: '#7044e5', g2a: '#f26d2d', 'epic games store': '#35445e', 'humble store': '#db4057', 'green man gaming': '#339447' };
-  return <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-white" style={{ backgroundColor: colors[name.toLowerCase()] || '#35445e' }}>{name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}</span>;
+  return <span aria-hidden="true" className="hidden size-8 shrink-0 sm:grid place-items-center rounded-lg text-[10px] font-extrabold text-white" style={{ backgroundColor: colors[name.toLowerCase()] || '#35445e' }}>{name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}</span>;
 }
 
 export default function OfferComparison({ game }: { game: Game }) {
@@ -109,7 +109,7 @@ export default function OfferComparison({ game }: { game: Game }) {
                 </span>}
                 {amount === null && <span className="mt-1 block text-[9px] font-normal text-amber-300">Conversión no disponible</span>}
               </td>
-              <td className="pl-2 pr-3 py-2 text-right">{storeUrl ? <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-2.5 py-2 text-[10px] font-bold text-white hover:bg-blue-500">Visitar tienda <span aria-hidden="true">↗</span><span className="sr-only"> en {offer.name} (nueva pestaña)</span></a> : <span className="text-[10px] text-slate-400">Sin enlace</span>}</td>
+              <td className="pl-2 pr-3 py-2 text-right">{storeUrl ? <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-blue-600 px-2.5 py-2 text-[10px] font-bold text-white hover:bg-blue-500">Visitar tienda <span aria-hidden="true">↗</span><span className="sr-only"> en {offer.name} (nueva pestaña)</span></a> : <span className="text-[10px] text-slate-400">Sin enlace</span>}</td>
             </tr>)}{missingStores.map(store => {
               const url = safeUrl(store.url_base);
               return (
@@ -126,7 +126,7 @@ export default function OfferComparison({ game }: { game: Game }) {
                   <td className="px-2 py-3 text-right text-[10px] text-slate-400">Sin precio registrado</td>
                   <td className="px-3 py-3 text-right">
                     {url ? (
-                      <a href={url} aria-label={`Ir a la tienda ${store.nombre} (nueva pestaña)`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-[10px] text-blue-400 hover:underline">
+                      <a href={url} aria-label={`Ir a la tienda ${store.nombre} (nueva pestaña)`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[10px] text-blue-400 hover:underline">
                         Ir a la tienda
                       </a>
                     ) : <span className="text-[10px] text-slate-400">Sin enlace</span>}

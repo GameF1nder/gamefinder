@@ -51,4 +51,4 @@ export const Img = ({ src, fallback, className, alt = '' }: { src: string; fallb
 
 
 export const panel = 'rounded-xl border border-blue-500/20 bg-panel p-4';
-export const fieldCls = 'mt-1.5 w-full rounded-lg border border-blue-500/25 bg-field px-3 py-2.5 text-sm outline-none focus:border-blue-400';
+export const fieldCls = 'mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-blue-500/25 bg-field px-3 py-2.5 text-sm outline-none focus:border-blue-400';

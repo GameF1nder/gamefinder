@@ -44,12 +44,12 @@ export default function GameEditor({ gameId, onSaved }: { gameId?: string; onSav
     {error && <div className="mt-4"><ErrorState message={error} /></div>}
     <fieldset disabled={saving} className="mt-5 space-y-6 disabled:opacity-60">
       <div className="grid gap-4 sm:grid-cols-2">
-        {([['titulo', 'Título'], ['desarrollador', 'Desarrollador'], ['imagenPortada', 'URL de portada'],
+        {([['titulo', 'Título'], ['desarrollador', 'Desarrollador'], ['imagenPortada', 'URL de portada vertical'], ['imagenTarjeta', 'URL de imagen horizontal para tarjetas'], ['imagenFondo', 'URL de fondo de alta resolución'],
           ['fechaLanzamiento', 'Fecha de lanzamiento'], ['generos', 'Géneros separados por coma'],
           ['plataformas', 'Plataformas separadas por coma']] as const).map(([key, label]) =>
           <label key={key} className="block text-sm">{label}<input required={key === 'titulo'}
-            maxLength={key === 'imagenPortada' ? 2000 : ['generos', 'plataformas'].includes(key) ? 5000 : 200}
-            type={key === 'fechaLanzamiento' ? 'date' : key === 'imagenPortada' ? 'url' : 'text'}
+            maxLength={key.startsWith('imagen') ? 2000 : ['generos', 'plataformas'].includes(key) ? 5000 : 200}
+            type={key === 'fechaLanzamiento' ? 'date' : key.startsWith('imagen') ? 'url' : 'text'}
             value={draft[key]} onChange={e => update(key, e.target.value)} className={fieldCls} /></label>)}
         <label className="block text-sm sm:col-span-2">Resumen del encabezado<textarea rows={3} maxLength={600}
           value={draft.descripcionCorta} onChange={e => update('descripcionCorta', e.target.value)} className={fieldCls} />

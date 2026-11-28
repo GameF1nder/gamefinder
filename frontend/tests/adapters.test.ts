@@ -1,9 +1,16 @@
 import { describe,it,expect,vi } from 'vitest';
 import { mapearJuego,obtenerCatalogo } from '../src/api';
-import { money,safeUrl,dateLabel } from '../src/games';
+import { money,safeUrl,dateLabel,cardOf,heroOf,coverOf } from '../src/games';
 import { request,ApiError,setSessionExpiredHandler } from '../src/services/http';
 
 describe('Datos reales y ofertas comparables',()=>{
+  it('separa portada vertical, tarjeta horizontal y fondo sin reutilizar una miniatura como fondo',()=>{
+    const game=mapearJuego({_id:'imagenes',titulo:'Prueba de imágenes',imagenPortada:'https://example.com/vertical.jpg',imagenTarjeta:'https://example.com/tarjeta.jpg',imagenFondo:'https://example.com/fondo-hd.jpg'},[]);
+    expect(coverOf(game)).toBe('https://example.com/vertical.jpg');
+    expect(cardOf(game)).toBe('https://example.com/tarjeta.jpg');
+    expect(heroOf(game)).toBe('https://example.com/fondo-hd.jpg');
+    expect(cardOf({...game,cardImageUrl:undefined})).toBe(coverOf(game));
+  });
   it('mantiene monedas, plataformas sin informar y precio cero sin inventar mínimos',()=>{
     const g=mapearJuego({_id:'abc',titulo:'Prueba sintética',generos:['RPG'],plataformas:['PS5'],precios:[{tiendaId:'t',precio:1,moneda:'USD'},{tiendaId:'t',precio:0,moneda:'CLP',plataforma:'PS5'},{tiendaId:'t',precio:-5,moneda:'CLP'},{tiendaId:'t',precio:Infinity,moneda:'CLP'}]},[{_id:'t',nombre:'Tienda de prueba'}]);
     expect(g.offers).toHaveLength(2);expect(g.price).toBe(0);expect(g.offers[0].platform).toBeUndefined();expect(g.offers[1].platform).toBe('PS5');expect(g.bestStore).toBe('Tienda de prueba');
