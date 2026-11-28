@@ -6,7 +6,7 @@ export type StoreOffer = { id?: string; storeId: string; name: string; price: nu
 export type Game = { id: string; title: string; active?: boolean; imageUrl?: string; backgroundUrl?: string; summary?: string; features?: string[]; systemRequirements?: SystemRequirements; genres: string[]; platforms: string[]; price: number | null; rating: number; reviews: number; developer?: string; releaseDate?: string; year?: number; description: string; offers: StoreOffer[]; bestStore?: string; stores?: GameStore[] };
 export const coverOf = (g: Game) => g.imageUrl || '/cover-placeholder.svg';
 export const posterOf = coverOf;
-export const heroOf = coverOf;
+export const heroOf = (g: Game) => g.backgroundUrl || coverOf(g);
 export function money(value: number | null | undefined, currency = 'CLP') {
   if (value == null || !Number.isFinite(value)) return 'Precio no disponible';
   try { return new Intl.NumberFormat('es-CL', { style: 'currency', currency, maximumFractionDigits: currency === 'CLP' ? 0 : 2 }).format(value); }

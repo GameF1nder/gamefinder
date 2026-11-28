@@ -26,7 +26,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
   return (
     <>
       <section className="cinematic-hero relative overflow-hidden border-b border-blue-500/30 text-white">
-        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-cover object-center" />
+        <Img key={featured.id} src={heroOf(featured)} fallback={coverOf(featured)} alt="" className="home-hero-image absolute inset-0 size-full object-contain object-center" />
         <div className="home-hero-overlay absolute inset-0" />
         <div className="relative mx-auto flex min-h-[540px] max-w-[1500px] items-center justify-center px-5 pb-24 pt-10 text-center sm:min-h-[460px] sm:justify-start sm:px-8 sm:pb-20 sm:text-left lg:px-20">
           <div className="max-w-xl">
@@ -73,14 +73,14 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
         <section className="mt-10 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
           <div className="relative overflow-hidden rounded-2xl border border-blue-400/30 bg-blue-600 p-6 text-center text-white sm:p-8 sm:text-left">
             <div className="promo-grid absolute inset-0 opacity-50" />
-            <div className="relative max-w-md">
+            <div className="relative max-w-md xl:pr-28">
               <span className="mx-auto grid size-11 place-items-center rounded-xl bg-white/15 sm:mx-0"><Icon name="bell" /></span>
               <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">Una función de GameFinder</p>
               <h2 className="mt-2 text-2xl font-black sm:text-3xl">Que el precio baje, no tus ganas de jugar</h2>
               <p className="mt-3 text-xs leading-5 text-blue-100">Guarda tus favoritos y revisa sus mejores precios desde un solo lugar. Consulta los precios registrados antes de comprar.</p>
               <button onClick={() => openGame((featuredOffers[0] ?? featured).id)} className="mx-auto mt-6 flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-blue-700 transition hover:bg-blue-50 sm:mx-0">{featuredOffers.length ? 'Explorar una oferta' : 'Ver videojuego'} <Icon name="arrow" className="size-4" /></button>
             </div>
-            <Img src={posterOf(featuredOffers[0] ?? featured)} fallback={coverOf(featuredOffers[0] ?? featured)} alt="" className="absolute -bottom-16 right-4 hidden h-72 rotate-6 rounded-2xl border-4 border-white/20 object-cover shadow-2xl sm:block" />
+            <Img src={posterOf(featuredOffers[0] ?? featured)} fallback={coverOf(featuredOffers[0] ?? featured)} alt="" className="absolute bottom-6 right-4 hidden h-36 w-24 xl:block rounded-2xl border-4 border-white/20 object-contain shadow-2xl" />
           </div>
           <div className="rounded-2xl border border-blue-500/20 bg-panel p-5 sm:p-6">
             <div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-400">Ahora mismo</p><h2 className="mt-1 text-lg font-black">Juegos del catálogo</h2></div><span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[9px] font-bold text-emerald-400">Catálogo</span></div>
@@ -88,7 +88,7 @@ export default function Home({ openResults, openOffers }: { openResults: () => v
               {trending.map((game, index) => (
                 <button key={game.id} onClick={() => openGame(game.id)} className="group flex w-full items-center gap-3 py-3 text-left">
                   <span className="w-5 text-center text-xs font-black text-slate-500">{String(index + 1).padStart(2, '0')}</span>
-                  <Img src={coverOf(game)} fallback={coverOf(game)} alt="" className="aspect-[460/215] w-20 rounded-md bg-black object-cover object-center" />
+                  <Img src={game.backgroundUrl || coverOf(game)} fallback={coverOf(game)} alt="" className="aspect-[460/215] w-20 rounded-md bg-black object-contain object-center" />
                   <span className="min-w-0 flex-1"><b className="block truncate text-xs group-hover:text-blue-400">{game.title}</b><span className="text-[9px] text-slate-500">{game.reviews.toLocaleString('es-CL')} calificaciones</span></span>
                   <b className="text-xs">{formatPrice(game.price)}</b>
                 </button>
