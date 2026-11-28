@@ -2,6 +2,8 @@
 import logging
 import uuid
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from integracion_frontend.validation import error_validacion
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pymongo.errors import PyMongoError
@@ -19,6 +21,7 @@ logger = logging.getLogger('gamefinder')
 
 app = FastAPI(title='API GameFinder', version='2.0.0', description='Catálogo, precios, cuentas y reseñas. Cookie HttpOnly o Bearer; escrituras con cookie requieren Origin autorizado.')
 app.state.limiter = limiter
+app.add_exception_handler(RequestValidationError, error_validacion)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 

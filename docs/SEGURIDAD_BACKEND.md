@@ -2,6 +2,20 @@
 
 La integración inicial conservó intactos los routers del equipo. Esta revisión posterior corrige su autorización, sin sustituir FastAPI ni cambiar los nombres de los campos de MongoDB. Se aplica tanto al ejecutar `main:app` como `main_interfaz:app`.
 
+## Privacidad de respuestas y formularios
+
+Las dos entradas de FastAPI comparten un manejador HTTP 422 que devuelve el tipo de error, el campo y un mensaje de validación. Los valores enviados, el contexto de validación y el cuerpo del formulario quedan fuera de la respuesta. Esta respuesta lleva `Cache-Control: no-store`.
+
+Las reseñas públicas muestran la etiqueta «Jugador». La consulta usa una proyección de campos permitidos y evita consultar los nombres de la colección de usuarios. Conserva el identificador del autor para que el frontend reconozca la reseña propia y muestre «Tú». Ese identificador sigue siendo público. Los comentarios son contenido publicado por sus autores y pueden contener información que ellos mismos escriban.
+
+Las contraseñas del registro del frontend se procesan con bcrypt en el servidor. Las respuestas de perfil se limitan a campos permitidos y exigen sesión y permisos. El navegador del titular recibe su nombre y correo para mostrar la cuenta. HTTPS protege el transporte y la cookie HttpOnly restringe el acceso desde JavaScript. Las herramientas de desarrollo del propio navegador permiten inspeccionar los datos recibidos, las solicitudes que envía y sus cookies.
+
+El campo `nombre` conserva su representación actual en MongoDB. Un cifrado adicional de ese campo requiere una clave privada independiente, un procedimiento de respaldo y recuperación de la clave, compatibilidad con documentos anteriores y una migración revisada de los nombres existentes. Esta revisión se limita a las respuestas de la API. La verificación usa datos sintéticos aislados.
+
+Las regresiones se comprueban con `pruebas_interfaz/test_privacidad.py`, junto con las pruebas de permisos y montaje de ambas APIs.
+
+En esta revisión se ejecutaron 158 pruebas de backend aprobadas, 3 omitidas por requerir MongoDB real aislado, 81 pruebas de frontend aprobadas, 13 recorridos React/HTTP con FastAPI y persistencia emulada aprobados, y la compilación de producción del frontend aprobada. Estos resultados corresponden a las pruebas locales aisladas.
+
 ## Problemas corregidos
 
 Las rutas originales permitían listar cuentas y consultar perfiles sin iniciar sesión, escribir reseñas atribuidas a otro usuario y modificar deseados, cuentas, reseñas o catálogo sin comprobar titularidad o rol. Además, un token cerrado en `/interfaz` todavía podía validarse con el mecanismo JWT anterior.

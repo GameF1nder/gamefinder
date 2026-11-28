@@ -26,9 +26,8 @@ async def listar(db, juego_id, skip=0, limit=50):
     gid = validar_id(juego_id)
     if not await db.juegos.find_one({'_id': gid, 'activo': {'$ne': False}}):
         raise HTTPException(404, 'Juego no encontrado')
-    rows = await db.calificaciones.find({'juegoId': gid, 'visible': {'$ne': False}}).sort([('fecha', -1), ('_id', 1)]).skip(skip).limit(limit).to_list(length=limit)
-    users = await db.usuarios.find({'_id': {'$in': [r['usuarioId'] for r in rows]}}, {'nombre': 1}).to_list(length=limit)
-    names = {u['_id']: u.get('nombre', 'Usuario') for u in users}
+    campos = {'usuarioId': 1, 'juegoId': 1, 'puntaje': 1, 'comentario': 1, 'fecha': 1}
+    rows = await db.calificaciones.find({'juegoId': gid, 'visible': {'$ne': False}}, campos).sort([('fecha', -1), ('_id', 1)]).skip(skip).limit(limit).to_list(length=limit)
     for r in rows:
-        r['nombreUsuario'] = names.get(r['usuarioId'], 'Usuario')
+        r['nombreUsuario'] = 'Jugador'
     return serializar(rows)
