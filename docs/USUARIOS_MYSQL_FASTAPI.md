@@ -92,7 +92,7 @@ Resultados de esta integración: **223 pruebas de backend aprobadas y 3 omitidas
 
 1. Respaldar y verificar restauración de MongoDB y MySQL. No confiar en que existan respaldos automáticos: el servicio Railway revisado no tenía horarios configurados.
 2. Auditar el origen y el destino mediante [el migrador](MIGRACION_MYSQL.md), comprobar límites de longitud/decimales/fechas y resolver referencias o nombres equivalentes sin eliminar datos.
-3. Detener temporalmente las escrituras de cuentas. Copiar los datos con `--aplicar` solamente si el destino sigue vacío y preparado; no crear cuentas de demostración antes de esta copia.
+3. Detener temporalmente las escrituras de cuentas en todos los backends del origen. Crear y verificar un [respaldo cifrado](RESPALDO_CUENTAS.md) e importar ese mismo archivo con `--aplicar-respaldo` solamente si el destino sigue vacío y preparado; no crear cuentas de demostración antes de esta copia.
 4. Comprobar conteos, IDs, hashes y relaciones. Probar acceso de una cuenta migrada en un entorno controlado antes de habilitar tráfico público.
 5. Configurar los secretos SQL y `USERS_STORE=mysql` en el backend público y desplegar en una ventana revisada. Vercel sigue apuntando al mismo FastAPI.
 6. Verificar salud de ambos motores y recorridos de la aplicación. Conservar el origen MongoDB para revisión; no borrar colecciones.

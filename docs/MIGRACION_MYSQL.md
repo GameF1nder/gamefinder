@@ -68,6 +68,8 @@ Se rechazan campos sin modelar, duplicados, referencias inválidas a usuarios, h
 
 ## Copia explícita, pendiente de revisión
 
+Para la copia definitiva se recomienda el [respaldo cifrado y su recuperación](RESPALDO_CUENTAS.md). `--respaldar` crea y verifica el archivo; `--aplicar-respaldo` importa exactamente esa copia, sin volver a leer MongoDB. La lectura inicial de varias colecciones requiere detener las escrituras de cuentas durante la ventana de migración. La auditoría anterior no sustituye esa pausa.
+
 **No ejecutar sobre cuentas reales hasta completar la integración SQL y aprobar la copia y el cambio de producción.** Los siguientes comandos documentan el procedimiento; no se ejecutan al iniciar FastAPI.
 
 ```powershell

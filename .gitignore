@@ -20,3 +20,5 @@ coverage/
 !.env.production.example
 .pytest_cache/
 .venv-interfaz/
+# Respaldos privados de cuentas: tampoco se versionan cuando están cifrados.
+*.gfbak
