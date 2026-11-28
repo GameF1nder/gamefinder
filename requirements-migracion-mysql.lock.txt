@@ -1,0 +1,6 @@
+# Herramientas de migración. Dependencias separadas de la API publicada.
+-r requirements-interfaz.lock.txt
+PyMySQL[rsa]==1.2.4
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12
