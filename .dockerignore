@@ -8,6 +8,8 @@
 !app/**
 !integracion_frontend/
 !integracion_frontend/**
+!mysql/
+!mysql/**
 
 # Estas exclusiones prevalecen aunque un archivo privado esté dentro de un paquete.
 **/.env
