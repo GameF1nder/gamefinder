@@ -24,4 +24,4 @@ services:
       - key: COOKIE_SAMESITE
         value: lax
       - key: CORS_ORIGINS
-        value: ""
+        value: https://gamefinder-evaluacion.vercel.app
