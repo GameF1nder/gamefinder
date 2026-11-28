@@ -312,7 +312,7 @@ async def test_registro_original_no_permite_elegir_rol_admin(original_env):
 @pytest.mark.asyncio
 @pytest.mark.skipif(os.getenv('GAMEFINDER_MONGODB_REAL') != '1' and not os.getenv('TEST_MONGODB_URI'),
                     reason='Requiere MongoDB real: mongomock no ejecuta $sortArray')
-async def test_pipelines_originales_escriben_y_recalculan_precios_reales(original_env):
+async def test_pipelines_originales_escriben_y_recalculan_precios_almacenados(original_env):
     client, db, _, gid, tid, users = original_env
     admin_headers = auth(users['admin'])
     second = ObjectId()

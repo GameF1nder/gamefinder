@@ -14,6 +14,8 @@ class MongoModel(BaseModel):
 
 # --- SUBDOCUMENTOS ---
 class PrecioTienda(MongoModel):
+    simulado: bool = True
+    fuente: str = "simulacion-manual"
     tiendaId: PyObjectId
     precio: float = Field(ge=0)
     moneda: str = "CLP"

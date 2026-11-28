@@ -78,7 +78,7 @@ async def cambiar_oferta(db, juego_id, tienda_id, actual, accion, datos=None, pl
             raise HTTPException(422, 'La plataforma de la oferta debe estar registrada en el videojuego')
         prices = game.get('precios', [])
         if accion == 'agregar':
-            new = {**datos, 'ofertaId': str(ObjectId()), 'tiendaId': tid, 'fechaActualizacion': datetime.now(timezone.utc)}
+            new = {**datos, 'simulado': True, 'fuente': 'simulacion-manual', 'ofertaId': str(ObjectId()), 'tiendaId': tid, 'fechaActualizacion': datetime.now(timezone.utc)}
             await validar_plataforma_tienda(db, game, new)
             if any(clave(p) == clave(new) for p in prices):
                 raise HTTPException(409, 'Ya existe una oferta de esta tienda, plataforma y moneda')
@@ -96,7 +96,7 @@ async def cambiar_oferta(db, juego_id, tienda_id, actual, accion, datos=None, pl
             if accion == 'quitar':
                 result.pop(index)
             else:
-                new = {**prices[index], **datos, 'ofertaId': prices[index].get('ofertaId') or str(ObjectId())}
+                new = {**prices[index], **datos, 'simulado': True, 'fuente': 'simulacion-manual', 'ofertaId': prices[index].get('ofertaId') or str(ObjectId())}
                 await validar_plataforma_tienda(db, game, new)
                 if any(i != index and clave(p) == clave(new) for i, p in enumerate(prices)):
                     raise HTTPException(409, 'Ya existe una oferta de esta tienda, plataforma y moneda')

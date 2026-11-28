@@ -172,6 +172,9 @@ async def obtener_tiendas_juego(id_juego: str, db: AsyncIOMotorDatabase = Depend
             "tiendaId": {"$toString": "$informacionTienda._id"},
             "nombre": "$informacionTienda.nombre",
             "url_base": "$informacionTienda.url_base",
+            "simulado": "$precios.simulado",
+            "fuente": "$precios.fuente",
+            "plataforma": "$precios.plataforma",
             "precio": "$precios.precio",
             "moneda": "$precios.moneda",
             "urlProducto": "$precios.urlProducto",
@@ -208,6 +211,7 @@ async def agregar_tienda_a_juego(
 
     nuevo_precio = {
         "tiendaId": oid_tienda,
+        "simulado": True, "fuente": "simulacion-manual",
         "precio": datos.precio,
         "moneda": "CLP",
         "urlProducto": datos.urlProducto,
@@ -324,6 +328,7 @@ async def actualizar_precio_tienda(
                 "in": {"$cond": [
                     {"$eq": ["$$p.tiendaId", oid_tienda]},
                     {"$mergeObjects": ["$$p", {
+                        "simulado": True, "fuente": "simulacion-manual",
                         "precio": datos.precio,
                         "fechaActualizacion": "$$NOW",
                     }]},

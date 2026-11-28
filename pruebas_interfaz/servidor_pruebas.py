@@ -26,7 +26,6 @@ from starlette.concurrency import run_in_threadpool
 from app.personas import personas
 from main_interfaz import app
 from integracion_frontend.aplicacion import app as api_interfaz
-from integracion_frontend.services import precios_reales
 from integracion_frontend.routers import monedas as router_monedas
 
 
@@ -40,22 +39,6 @@ def tasas_sinteticas():
 router_monedas.obtener_tasas = tasas_sinteticas
 
 
-def fuente_precios_sintetica(recurso, **parametros):
-    """Aísla el proveedor externo; React y FastAPI mantienen su HTTP real."""
-    if recurso == 'stores':
-        return [{'storeID': '1', 'storeName': 'Fuente PC de prueba', 'isActive': 1},
-                {'storeID': '7', 'storeName': 'Fuente GOG de prueba', 'isActive': 1}]
-    if parametros.get('id') == '900':
-        return {'info': {'title': 'Juego de prueba Comparación'}, 'deals': [
-            {'storeID': '1', 'dealID': 'sintetico-pc', 'price': '8.50'},
-            {'storeID': '7', 'dealID': 'sintetico-gog', 'price': '12.00'},
-        ]}
-    if parametros.get('title') == 'Juego de prueba Comparación':
-        return [{'gameID': '900', 'external': 'Juego de prueba Comparación'}]
-    return []
-
-
-precios_reales.consultar_api = fuente_precios_sintetica
 from integracion_frontend.database import get_db, crear_indices
 from integracion_frontend.limiter import limiter
 from pruebas_interfaz.mongodb_real import conectar_pruebas, limpiar_colecciones
