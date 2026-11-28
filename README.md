@@ -2,7 +2,7 @@
 
 GameFinder está disponible en https://gamefinder-evaluacion.vercel.app, con FastAPI en **Render** y MongoDB Atlas. Consulta [despliegue, variables y comprobaciones](docs/DESPLIEGUE_RENDER_VERCEL.md) para conocer la configuración y las verificaciones pendientes.
 
-La ficha permite consultar precios reales de PC en USD mediante CheapShark. Consulta [cobertura, uso y pruebas de la fuente](docs/PRECIOS_REALES.md).
+La ficha permite consultar precios reales de PC mediante CheapShark, cuya moneda original es USD. El selector de la página permite visualizar precios en CLP, EUR y USD con [conversión de referencia](docs/MONEDAS.md). Consulta [cobertura, uso y pruebas de la fuente](docs/PRECIOS_REALES.md).
 
 GameFinder es una plataforma web de búsqueda, comparación de precios y recomendación personalizada de videojuegos. Esta aplicación centraliza en una sola vista la ficha de cada juego y sus precios vigentes en múltiples tiendas digitales asociadas, resolviendo la dispersión de información en el mercado.  
 
