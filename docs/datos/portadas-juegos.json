@@ -1,0 +1,142 @@
+[
+  {
+    "titulo": "Hades",
+    "steamAppId": 1145360,
+    "tituloFuente": "Hades",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1145360/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg"
+  },
+  {
+    "titulo": "Hollow Knight",
+    "steamAppId": 367520,
+    "tituloFuente": "Hollow Knight",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg"
+  },
+  {
+    "titulo": "Stardew Valley",
+    "steamAppId": 413150,
+    "tituloFuente": "Stardew Valley",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg"
+  },
+  {
+    "titulo": "Terraria",
+    "steamAppId": 105600,
+    "tituloFuente": "Terraria",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/105600/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg"
+  },
+  {
+    "titulo": "Disco Elysium",
+    "steamAppId": 632470,
+    "tituloFuente": "Disco Elysium - The Final Cut",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/632470/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/632470/header.jpg"
+  },
+  {
+    "titulo": "Outer Wilds",
+    "steamAppId": 753640,
+    "tituloFuente": "Outer Wilds",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/753640/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/753640/header.jpg"
+  },
+  {
+    "titulo": "Sea of Stars",
+    "steamAppId": 1244090,
+    "tituloFuente": "Sea of Stars: Sunset Edition",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1244090/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1244090/header.jpg"
+  },
+  {
+    "titulo": "Baldur's Gate 3",
+    "steamAppId": 1086940,
+    "tituloFuente": "Baldur's Gate 3",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg"
+  },
+  {
+    "titulo": "Vampire Survivors",
+    "steamAppId": 1794680,
+    "tituloFuente": "Vampire Survivors",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1794680/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1794680/header.jpg"
+  },
+  {
+    "titulo": "Portal 2",
+    "steamAppId": 620,
+    "tituloFuente": "Portal 2",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/620/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/620/header.jpg"
+  },
+  {
+    "titulo": "Risk of Rain 2",
+    "steamAppId": 632360,
+    "tituloFuente": "Risk of Rain 2",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/632360/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/632360/header.jpg"
+  },
+  {
+    "titulo": "Celeste",
+    "steamAppId": 504230,
+    "tituloFuente": "Celeste",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg"
+  },
+  {
+    "titulo": "Dead Cells",
+    "steamAppId": 588650,
+    "tituloFuente": "Dead Cells",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/header.jpg"
+  },
+  {
+    "titulo": "Slay the Spire",
+    "steamAppId": 646570,
+    "tituloFuente": "Slay the Spire",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/header.jpg"
+  },
+  {
+    "titulo": "Cuphead",
+    "steamAppId": 268910,
+    "tituloFuente": "Cuphead",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/header.jpg"
+  },
+  {
+    "titulo": "Elden Ring",
+    "steamAppId": 1245620,
+    "tituloFuente": "ELDEN RING",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg"
+  },
+  {
+    "titulo": "Undertale",
+    "steamAppId": 391540,
+    "tituloFuente": "Undertale",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/391540/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/391540/header.jpg"
+  },
+  {
+    "titulo": "Ori and the Will of the Wisps",
+    "steamAppId": 1057090,
+    "tituloFuente": "Ori and the Will of the Wisps",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1057090/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1057090/header.jpg"
+  },
+  {
+    "titulo": "Subnautica",
+    "steamAppId": 264710,
+    "tituloFuente": "Subnautica",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/264710/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/264710/header.jpg"
+  },
+  {
+    "titulo": "The Witcher 3: Wild Hunt",
+    "steamAppId": 292030,
+    "tituloFuente": "The Witcher 3: Wild Hunt — Remastered",
+    "imagenPortada": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/library_600x900.jpg",
+    "imagenFondo": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg"
+  }
+]
